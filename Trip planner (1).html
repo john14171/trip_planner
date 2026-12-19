@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trip planner</title>
+<meta name="claude:search" content="A personal trip-planning web app for a small travel group. Fill in a detailed step-by-step form, save trips, chat to change the itinerary, export a PDF, and have Claude turn the answers into a short, tappable day-by-day plan with budget bars, hotels, food picks and a packing checklist. Night-skyline header in deep chilli red with clean cards that expand for details, like a travel itinerary app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121013);--ink:light-dark(#1c1517,#f4eeef);--mute:light-dark(#6d6265,#b0a5a8);--card:light-dark(#f7f2f2,#1d181b);--line:light-dark(#e9e0e1,#2e272b);--red:light-dark(#b01f2b,#ec5560);--redbg:light-dark(#fbe9ea,#3a1a1e);--jade:light-dark(#0f6e5f,#55c7ad);--night:#1a0f16}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+h2{font-size:clamp(22px,4vw,28px)}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 18px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:var(--night);color:#fff;border-bottom:1px solid #ffffff14}
+.top .wrap{display:flex;align-items:center;gap:12px;height:58px}
+.brand{font:600 18px Sora,sans-serif;text-decoration:none;display:flex;align-items:center;gap:9px;margin-right:auto}
+.brand i{width:26px;height:26px;border-radius:8px;background:#b01f2b;display:grid;place-items:center;font-style:normal;font-size:14px}
+.top nav a{text-decoration:none;padding:10px 14px;border-radius:999px;font-size:15px;color:#ffffffcc}
+.top nav a.on{background:#ffffff1f;color:#fff}
+</style>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#trips"><i>✈</i>Trip planner</a>
+  <nav><a href="#trips" id="nTrips">My trips</a><a href="#plan" id="nPlan">Plan a trip</a></nav>
+</div></header>
+
+<style>
+.hero{background:var(--night);color:#fff;position:relative;overflow:hidden}
+.hero svg{position:absolute;inset:0;width:100%;height:100%}
+.hero .wrap{position:relative;padding-top:46px;padding-bottom:40px;min-height:380px;display:flex;flex-direction:column;justify-content:flex-end}
+.hero.small .wrap{min-height:250px;padding-top:30px;padding-bottom:28px}
+.kick{font-size:14px;color:#ffd9a8;margin-bottom:8px}
+.hero h1{font-size:clamp(32px,6vw,52px);max-width:16ch}
+.hero p.sub{margin:10px 0 0;color:#ffffffcc;max-width:56ch}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:22px;max-width:720px}
+.stats div{background:#0e080cb3;backdrop-filter:blur(6px);border:1px solid #ffffff1c;border-radius:14px;padding:12px 14px}
+.stats b{display:block;font:600 22px Sora,sans-serif}
+.stats span{font-size:13px;color:#ffffffb3}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:999px;border:0;background:var(--red);color:#fff;font-weight:600;text-decoration:none}
+.btn.ghost{background:transparent;border:1.5px solid currentColor;color:inherit}
+.btn.light{background:#fff;color:#1c1517}
+@media(max-width:620px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.hero .wrap{min-height:440px}}
+@keyframes ride{from{transform:translateX(-120px)}to{transform:translateX(720px)}}
+.train{animation:ride 14s linear infinite}
+</style>
+
+<template id="skyline">
+<svg viewBox="0 0 600 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs>
+<linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a0f16"/><stop offset=".7" stop-color="#4b1520"/><stop offset="1" stop-color="#7a1f27"/></linearGradient>
+<pattern id="win" width="7" height="9" patternUnits="userSpaceOnUse"><rect x="2" y="2" width="2.5" height="3.5" fill="#ffc46b"/></pattern>
+<linearGradient id="fade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1a0f16" stop-opacity=".95"/><stop offset=".55" stop-color="#1a0f16" stop-opacity=".35"/><stop offset="1" stop-color="#1a0f16" stop-opacity="0"/></linearGradient>
+</defs>
+<rect width="600" height="300" fill="url(#g1)"/>
+<circle cx="500" cy="62" r="20" fill="#f7e2c2" opacity=".9"/>
+<path d="M0 190 L50 150 L110 175 L180 120 L250 165 L320 128 L390 170 L460 130 L530 165 L600 140 V300 H0Z" fill="#2c1420"/>
+<g fill="#13090f">
+<rect x="10" y="170" width="40" height="80"/><rect x="58" y="140" width="30" height="110"/><rect x="94" y="118" width="44" height="132"/><rect x="146" y="158" width="34" height="92"/><rect x="188" y="96" width="40" height="154"/><rect x="236" y="130" width="54" height="120"/><rect x="298" y="84" width="36" height="166"/><rect x="342" y="142" width="40" height="108"/><rect x="390" y="108" width="46" height="142"/><rect x="444" y="160" width="34" height="90"/><rect x="486" y="118" width="42" height="132"/><rect x="536" y="146" width="64" height="104"/>
+</g>
+<g fill="url(#win)" opacity=".55">
+<rect x="58" y="146" width="30" height="100"/><rect x="94" y="124" width="44" height="122"/><rect x="188" y="102" width="40" height="140"/><rect x="298" y="90" width="36" height="150"/><rect x="390" y="114" width="46" height="130"/><rect x="486" y="124" width="42" height="120"/><rect x="236" y="136" width="54" height="34"/><rect x="236" y="214" width="54" height="30"/>
+</g>
+<line x1="0" y1="196" x2="600" y2="196" stroke="#d9a873" stroke-width="2"/>
+<g class="train"><rect x="0" y="186" width="70" height="10" rx="4" fill="#e94b55"/><rect x="6" y="188" width="58" height="3" fill="#ffd9a8"/></g>
+<rect x="236" y="176" width="54" height="34" fill="#13090f"/>
+<rect x="0" y="250" width="600" height="50" fill="#0d070b"/>
+<g stroke="#ffc46b" stroke-width="2" opacity=".35"><line x1="70" y1="262" x2="90" y2="262"/><line x1="200" y1="270" x2="226" y2="270"/><line x1="305" y1="260" x2="325" y2="260"/><line x1="400" y1="276" x2="430" y2="276"/><line x1="495" y1="266" x2="515" y2="266"/></g>
+<rect width="600" height="300" fill="url(#fade)"/>
+</svg>
+</template>
+
+<style>
+main{padding-bottom:60px}
+.secnav{position:sticky;top:58px;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
+.secnav .wrap{display:flex;gap:6px;overflow-x:auto;padding-top:8px;padding-bottom:8px;scrollbar-width:none}
+.secnav a{flex:none;text-decoration:none;padding:8px 14px;border-radius:999px;background:var(--card);font-size:14px;font-weight:500}
+section{padding:34px 0 6px;scroll-margin-top:120px}
+.head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.head p{margin:0;color:var(--mute);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.card{background:var(--card);border-radius:18px;padding:16px 18px;border:1px solid var(--line)}
+.card h3{font-size:18px}
+.muted{color:var(--mute)}
+.pill{display:inline-block;font-size:13px;padding:3px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line);margin:4px 4px 0 0}
+.best{background:var(--redbg);border-color:var(--red)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--red);color:#fff;margin-bottom:8px}
+details summary{list-style:none;cursor:pointer}
+details summary::-webkit-details-marker{display:none}
+.more{font-size:14px;color:var(--red);font-weight:600;margin-top:10px;display:inline-flex;gap:6px;align-items:center}
+details[open] .more .lbl::after{content:"Less"}details:not([open]) .more .lbl::after{content:"More details"}
+.more .ar{transition:transform .2s}details[open] .more .ar{transform:rotate(180deg)}
+.body{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);font-size:15px}
+.body p{margin:0 0 10px}
+.when{display:grid;grid-template-columns:86px minmax(0,1fr);gap:10px;margin-bottom:10px}
+.when b{font-size:13px;color:var(--red);padding-top:2px}
+</style>
+<main id="app"></main>
+<style>
+.fab{position:fixed;right:18px;bottom:18px;z-index:30;min-height:52px;padding:0 22px;border-radius:999px;border:0;background:var(--red);color:#fff;font-weight:600;box-shadow:0 8px 24px #0004;display:flex;gap:8px;align-items:center}
+.chat{position:fixed;z-index:40;right:0;top:58px;bottom:0;width:min(420px,100%);background:var(--bg);border-left:1px solid var(--line);box-shadow:-10px 0 30px #0002;display:flex;flex-direction:column}
+.chat header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}
+.chat header b{font:600 18px Sora,sans-serif}
+.chat header button{width:44px;height:44px;border:0;border-radius:12px;background:var(--card);font-size:18px}
+.msgs{flex:1;overflow-y:auto;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:88%;padding:10px 14px;border-radius:16px;font-size:15px;white-space:pre-wrap}
+.msg.user{align-self:flex-end;background:var(--ink);color:var(--bg);border-bottom-right-radius:4px}
+.msg.assistant{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg .chg{display:block;font-size:12px;font-weight:600;color:var(--jade);margin-top:4px}
+.msg.busy{display:flex;gap:10px;align-items:center;color:var(--mute)}
+.intro{color:var(--mute);font-size:15px}
+.sugg{display:flex;gap:6px;overflow-x:auto;padding:0 18px 10px;scrollbar-width:none}
+.sugg button{flex:none;min-height:38px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);font-size:14px}
+#chatF{display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
+#chatF textarea{flex:1;font:inherit;font-size:16px;min-height:48px;max-height:140px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);resize:none}
+#chatF .btn{min-width:76px}
+.clip{width:48px;height:48px;flex:none;border-radius:14px;border:1.5px solid var(--line);display:grid;place-items:center;cursor:pointer;color:var(--mute)}
+.clip:hover,.clip:focus-within{color:var(--red);border-color:var(--red)}
+.atts{display:flex;gap:8px;padding:10px 18px 0;overflow-x:auto}
+.att{position:relative;flex:none;width:64px;height:64px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.att img,.mimgs img{width:100%;height:100%;object-fit:cover;display:block}
+.att button{position:absolute;top:2px;right:2px;width:24px;height:24px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:13px;line-height:1}
+.mimgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:6px;margin-bottom:6px;min-width:180px}
+.mimgs img{aspect-ratio:1;border-radius:10px}
+.msg.user .mimgs+span:empty{display:none}
+.dropping{outline:3px dashed var(--red);outline-offset:-8px}
+.ctools{display:flex;justify-content:space-between;align-items:center;padding:0 18px 12px;font-size:13px;color:var(--mute);gap:10px}
+.linkb{border:0;background:none;color:var(--red);font-weight:600;min-height:36px;padding:0}
+@media(max-width:600px){.chat{top:auto;height:85vh;border-left:0;border-top:1px solid var(--line);border-radius:20px 20px 0 0}}
+</style>
+<button id="chatBtn" class="fab" hidden>✎ Change the plan</button>
+<aside id="chat" class="chat" hidden aria-label="Change the plan">
+ <header><b>Change the plan</b><button id="chatX" aria-label="Close chat">✕</button></header>
+ <div id="msgs" class="msgs" aria-live="polite"></div>
+ <div class="sugg" id="sugg"></div>
+ <div id="atts" class="atts" hidden></div>
+ <form id="chatF"><label class="clip" id="clipL" title="Attach photos" aria-label="Attach photos"><input type="file" id="chatFile" accept="image/*" multiple hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg></label><textarea id="chatIn" rows="1" placeholder="Ask for a change…" aria-label="Your message"></textarea><button class="btn" id="chatSend">Send</button></form>
+ <div class="ctools"><span>Changes are saved for your whole group.</span><button id="undo" class="linkb" type="button" hidden>Undo last change</button></div>
+</aside>
+
+<style>
+.day summary{display:block}
+.num{width:54px;height:54px;border-radius:16px;background:var(--red);color:#fff;display:grid;place-items:center;font:600 22px Sora,sans-serif}
+.day .d{font-size:13px;color:var(--mute)}
+.day h3{margin:2px 0 4px}
+.bars .row{display:grid;grid-template-columns:130px minmax(0,1fr) 64px 18px;gap:10px;align-items:center;margin:10px 0;font-size:15px}
+.bars .track{height:14px;border-radius:99px;background:var(--line);overflow:hidden}
+.bars .fill{height:100%;border-radius:99px;background:var(--red)}
+.brow summary{cursor:pointer}.brow .ar{color:var(--red);transition:transform .2s}.brow[open] .ar{transform:rotate(180deg)}
+.brow{border-bottom:1px solid var(--line)}.bars>.brow:last-child{border:0}
+.lines{padding:2px 0 12px 12px;border-left:3px solid var(--line);margin:0 0 8px 4px}
+.ln{display:grid;grid-template-columns:minmax(0,1fr) 64px 150px;gap:10px;align-items:baseline;padding:6px 0;font-size:14px}
+.ln+.ln{border-top:1px dashed var(--line)}
+.ln b{text-align:right}
+.sl{font-size:13px;color:var(--mute)}.sl a{color:var(--red);font-weight:600;text-decoration:none}.sl a:hover{text-decoration:underline}
+.ln b{white-space:nowrap}.extra .ln{grid-template-columns:minmax(0,1fr) auto 150px}
+.extra{margin-top:16px;padding:12px 14px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
+.extra>b{display:block;font-size:14px;margin-bottom:4px}
+@media(max-width:560px){.ln{grid-template-columns:minmax(0,1fr) auto}.ln .sl{grid-column:1/-1;margin-top:-4px}.bars .row{grid-template-columns:100px minmax(0,1fr) 56px 16px}}
+.bars .v{text-align:right;font-weight:600}
+.total{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--line);margin-top:6px}
+.total b{font:600 28px Sora,sans-serif}
+.meter{height:10px;border-radius:99px;background:var(--line);margin-top:10px;overflow:hidden}.meter div{height:100%;background:var(--jade)}
+.meter.over div{background:var(--red)}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.seg button,.chip{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);font-size:15px}
+.seg button[aria-pressed=true],.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.flight{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.flight:last-child{border:0}
+.flight b{font-family:Sora,sans-serif}
+.list{margin:0;padding:0;list-style:none}
+.list li{padding:9px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.list li:last-child{border:0}
+.ck label{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.ck label:last-child{border:0}
+.ck input{width:22px;height:22px;accent-color:var(--jade);flex:none;margin-top:1px}
+.ck input:checked+span{color:var(--mute);text-decoration:line-through}
+.prog{font-size:13px;color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin-top:12px}
+.deg{font:600 40px/1 Sora,sans-serif;margin:10px 0 12px}.deg small{font-size:18px;color:var(--mute);margin-left:2px}
+.range{position:relative;height:10px;border-radius:99px;background:linear-gradient(90deg,#4f8fd6,#55c7ad 40%,#e0a24a 70%,#d8434d);opacity:.25}
+.range div{position:absolute;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,#4f8fd6,#55c7ad 40%,#e0a24a 70%,#d8434d);background-size:400% 100%;opacity:1}
+.wx .range{opacity:1;background:var(--line)}.wx .range div{background:linear-gradient(90deg,#5b9bd5,#e0a24a)}
+.scale{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin:4px 0 6px}
+.art{display:block;width:100%;height:100%}
+.day,.pic{padding:0;overflow:hidden}
+.banner{height:140px;background:var(--line)}.banner.sm{height:110px}
+.drow{display:grid;grid-template-columns:54px minmax(0,1fr);gap:14px;align-items:start;padding:14px 18px 16px}
+.tl{list-style:none;margin:0;padding:6px 18px 10px;border-top:1px dashed var(--line)}
+.tl li{display:grid;grid-template-columns:76px 72px minmax(0,1fr);gap:14px;align-items:center;padding:10px 0;position:relative}
+.tl li+li{border-top:1px solid var(--line)}
+.tl time{font:600 17px Sora,sans-serif;color:var(--red);font-variant-numeric:tabular-nums}
+.tl .thumb,.swap .thumb{width:72px;height:54px}
+.tl p,.swap p{margin:0;font-size:15px}
+.swap{display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;align-items:center;margin:0 18px 16px;padding:12px;border-radius:14px;background:var(--bg)}
+.swap b{display:block;color:var(--jade);font-size:13px}
+@media(max-width:520px){.tl li{grid-template-columns:52px 56px minmax(0,1fr);gap:10px}.tl .thumb{width:56px;height:44px}.tl time{font-size:15px}}
+.pin{padding:12px 18px 16px}
+.thumb{width:64px;height:48px;border-radius:10px;overflow:hidden;flex:none;background:var(--line)}
+.when{grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:start}
+.when b{display:block}
+li.fp{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center;justify-content:start}
+.fl{display:flex;gap:12px;align-items:center}
+.tripcard{display:block;text-decoration:none;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
+.tripcard .band{height:8px;background:var(--red)}
+.tripcard div.in{padding:16px 18px}
+.empty{padding:22px;border:1.5px dashed var(--line);border-radius:18px;color:var(--mute)}
+</style>
+
+<style>
+.form{max-width:720px;margin:0 auto;padding:26px 18px}
+.steps{display:flex;gap:6px;margin-bottom:22px}
+.steps div{flex:1;height:6px;border-radius:99px;background:var(--line)}
+.steps div.on{background:var(--red)}
+.q{margin:0 0 22px}
+.q>label,.q>.ql{display:block;font-weight:600;margin-bottom:8px}
+.q .hint{font-size:13px;color:var(--mute);font-weight:400;margin:-4px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.form input,.form select,.form textarea{width:100%;font:inherit;font-size:16px;min-height:46px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.form textarea{min-height:90px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.navbtns{display:flex;justify-content:space-between;gap:10px;margin-top:10px}
+.review dt{font-size:13px;color:var(--mute)}.review dd{margin:0 0 10px;font-weight:500}
+.status{display:flex;gap:12px;align-items:center;padding:16px 18px;border-radius:18px;background:var(--redbg);margin-top:16px}
+.spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--red);border-right-color:transparent;animation:sp 1s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.src a{display:block;font-size:14px;padding:4px 0;color:var(--red)}
+</style>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sky=()=>$('#skyline').innerHTML;
+const W=(x,y,c,r,w,h,g)=>{let o='';for(let i=0;i<c;i++)for(let j=0;j<r;j++)o+=`<rect x="${x+i*g}" y="${y+j*(h+5)}" width="${w}" height="${h}"/>`;return o};
+const ART={
+plane:'<rect width="160" height="100" fill="#cfe6f5"/><ellipse cx="40" cy="78" rx="30" ry="8" fill="#fff"/><ellipse cx="125" cy="28" rx="24" ry="7" fill="#fff"/><path d="M28 56 L120 44 Q136 42 138 48 Q136 54 120 54 L28 60Z" fill="#fff" stroke="#9bb3c4"/><path d="M80 50 L60 76 L70 76 L98 52Z" fill="#b01f2b"/><path d="M78 47 L64 30 L72 30 L94 46Z" fill="#b01f2b"/><path d="M32 57 L24 42 L31 42 L44 56Z" fill="#b01f2b"/>',
+hotpot:'<rect width="160" height="100" fill="#f3d6c6"/><ellipse cx="80" cy="76" rx="62" ry="16" fill="#8a4a35"/><ellipse cx="80" cy="62" rx="48" ry="22" fill="#2b2224"/><ellipse cx="80" cy="60" rx="42" ry="17" fill="#c8261f"/><path d="M80 43 A42 17 0 0 1 80 77 Q92 60 80 43Z" fill="#eab24c"/><g fill="#ff7a45"><ellipse cx="62" cy="56" rx="4" ry="2"/><ellipse cx="70" cy="66" rx="4" ry="2"/><ellipse cx="56" cy="63" rx="3" ry="2"/></g><g fill="#6fa64a"><circle cx="96" cy="58" r="3"/><circle cx="103" cy="64" r="2.5"/></g><g stroke="#fff" stroke-width="2" fill="none" opacity=".75"><path d="M66 36q-5-8 0-16"/><path d="M82 34q-5-8 0-16"/><path d="M98 36q-5-8 0-16"/></g>',
+skewers:'<rect width="160" height="100" fill="#fbe0b0"/><g stroke="#c9a27a" stroke-width="2"><line x1="58" y1="60" x2="46" y2="10"/><line x1="70" y1="60" x2="66" y2="6"/><line x1="82" y1="60" x2="86" y2="8"/><line x1="94" y1="60" x2="104" y2="12"/><line x1="104" y1="60" x2="120" y2="18"/></g><g fill="#d9432b"><circle cx="50" cy="24" r="5"/><circle cx="52" cy="34" r="5"/><circle cx="67" cy="20" r="5"/><circle cx="68" cy="31" r="5"/><circle cx="85" cy="22" r="5"/><circle cx="85" cy="33" r="5"/><circle cx="101" cy="25" r="5"/><circle cx="116" cy="29" r="5"/></g><g fill="#6fa64a"><circle cx="103" cy="36" r="4"/><circle cx="113" cy="39" r="4"/></g><rect x="48" y="54" width="64" height="40" rx="6" fill="#b01f2b"/><rect x="48" y="54" width="64" height="8" fill="#8c1822"/>',
+noodles:'<rect width="160" height="100" fill="#f7e6cf"/><g stroke="#8a5a3b" stroke-width="3"><line x1="96" y1="44" x2="142" y2="10"/><line x1="102" y1="46" x2="148" y2="16"/></g><path d="M30 50H130Q126 88 80 90Q34 88 30 50Z" fill="#fff" stroke="#d8c6b0"/><ellipse cx="80" cy="50" rx="50" ry="10" fill="#c8361f"/><g stroke="#f3d48a" stroke-width="3" fill="none"><path d="M50 50q10-6 20 0t20 0t20 0"/><path d="M56 54q10-5 20 0t20 0"/></g><g fill="#6fa64a"><circle cx="66" cy="46" r="3"/><circle cx="94" cy="47" r="3"/></g>',
+tofu:'<rect width="160" height="100" fill="#f1dcc8"/><ellipse cx="80" cy="62" rx="56" ry="24" fill="#fff" stroke="#d8c6b0"/><ellipse cx="80" cy="58" rx="46" ry="17" fill="#b5281f"/><g fill="#f6ead2"><rect x="56" y="50" width="12" height="10" rx="2"/><rect x="74" y="46" width="12" height="10" rx="2"/><rect x="92" y="52" width="12" height="10" rx="2"/><rect x="66" y="60" width="12" height="9" rx="2"/><rect x="84" y="62" width="12" height="9" rx="2"/></g><g fill="#5f9e35"><circle cx="70" cy="48" r="2"/><circle cx="100" cy="48" r="2"/><circle cx="80" cy="70" r="2"/></g>',
+chicken:'<rect width="160" height="100" fill="#efd8bf"/><g stroke="#d6b48a" stroke-width="2"><line x1="54" y1="56" x2="40" y2="14"/><line x1="66" y1="54" x2="60" y2="10"/><line x1="80" y1="54" x2="82" y2="8"/><line x1="94" y1="54" x2="102" y2="12"/><line x1="106" y1="56" x2="122" y2="18"/></g><g fill="#f1c98a"><ellipse cx="45" cy="28" rx="5" ry="4"/><ellipse cx="62" cy="24" rx="5" ry="4"/><ellipse cx="81" cy="22" rx="5" ry="4"/><ellipse cx="99" cy="26" rx="5" ry="4"/><ellipse cx="116" cy="32" rx="5" ry="4"/></g><path d="M34 54H126Q122 90 80 90Q38 90 34 54Z" fill="#a8603d"/><ellipse cx="80" cy="54" rx="46" ry="9" fill="#c8261f"/>',
+cableway:'<rect width="160" height="100" fill="#bcd9ea"/><path d="M0 70L30 48L60 62L100 40L160 58V100H0Z" fill="#7d8f9c"/><g fill="#5d6d78"><rect x="8" y="58" width="10" height="22"/><rect x="130" y="54" width="12" height="26"/><rect x="144" y="62" width="10" height="18"/></g><rect y="78" width="160" height="22" fill="#6c95ad"/><line x1="0" y1="22" x2="160" y2="52" stroke="#333" stroke-width="1.5"/><line x1="0" y1="27" x2="160" y2="57" stroke="#333"/><line x1="86" y1="38" x2="86" y2="44" stroke="#333" stroke-width="2"/><rect x="72" y="44" width="28" height="20" rx="3" fill="#d23b3b"/><rect x="76" y="48" width="20" height="7" fill="#e8f3fa"/>',
+hongyadong:'<rect width="160" height="100" fill="#1a1530"/><g fill="#2b2240"><rect x="0" y="40" width="34" height="38"/><rect x="128" y="34" width="32" height="44"/></g><rect x="40" y="20" width="80" height="58" fill="#3a1f1f"/><g fill="#f2b54a"><rect x="44" y="25" width="72" height="6"/><rect x="42" y="37" width="76" height="6"/><rect x="44" y="49" width="72" height="6"/><rect x="42" y="61" width="76" height="6"/><rect x="44" y="71" width="72" height="5"/></g><g fill="#7a2a1f"><path d="M34 22L80 10L126 22Z"/><path d="M36 34H124L120 36H40Z"/><path d="M36 46H124L120 48H40Z"/><path d="M36 58H124L120 60H40Z"/></g><rect y="78" width="160" height="22" fill="#0e0c1c"/><g fill="#f2b54a" opacity=".35"><rect x="44" y="82" width="72" height="3"/><rect x="52" y="88" width="56" height="2"/></g>',
+monorail:'<rect width="160" height="100" fill="#d9e6ee"/><rect x="60" y="4" width="60" height="96" fill="#c9b9a6"/><g fill="#8d7c6a">'+W(66,10,3,3,8,6,18)+W(66,76,3,3,8,6,18)+'</g><rect x="60" y="40" width="60" height="28" fill="#3f352d"/><rect x="0" y="64" width="160" height="4" fill="#666"/><rect x="8" y="44" width="82" height="18" rx="6" fill="#eef3f6" stroke="#2f6aa3" stroke-width="2"/><rect x="8" y="54" width="82" height="4" fill="#2f6aa3"/><g fill="#9cc3e2"><rect x="16" y="47" width="10" height="5"/><rect x="32" y="47" width="10" height="5"/><rect x="48" y="47" width="10" height="5"/><rect x="64" y="47" width="10" height="5"/></g>',
+museum:'<rect width="160" height="100" fill="#e9e2d6"/><path d="M40 42Q80 6 120 42Z" fill="#7fa6b8"/><rect x="30" y="42" width="100" height="38" fill="#f5f0e6"/><g fill="#cfc4b0"><rect x="38" y="48" width="6" height="32"/><rect x="54" y="48" width="6" height="32"/><rect x="70" y="48" width="6" height="32"/><rect x="86" y="48" width="6" height="32"/><rect x="102" y="48" width="6" height="32"/><rect x="118" y="48" width="6" height="32"/></g><rect x="28" y="40" width="104" height="5" fill="#b9aa92"/><rect x="20" y="80" width="120" height="8" fill="#b9aa92"/>',
+oldstreet:'<rect width="160" height="100" fill="#efe2cc"/><g fill="#6b4a3a"><path d="M10 80V52L28 42L46 52V70H30V80Z"/><path d="M96 50V24L114 14L132 24V40H120V50Z"/></g><g fill="#2c2626"><path d="M6 54L28 40L50 54Z"/><path d="M92 26L114 12L136 26Z"/></g><g fill="#f2b54a"><rect x="20" y="58" width="6" height="8"/><rect x="108" y="30" width="6" height="8"/></g><path d="M0 100V80H30V70H60V60H90V50H120V40H160V100Z" fill="#9a8a78"/><g fill="#d23b3b"><ellipse cx="62" cy="42" rx="4" ry="5"/><ellipse cx="76" cy="36" rx="4" ry="5"/></g>',
+buddha:'<rect width="160" height="100" fill="#cfe0d6"/><path d="M18 0H142V86H18Z" fill="#9a7a5f"/><path d="M60 86V50Q60 38 70 36H90Q100 38 100 50V86Z" fill="#b58f6c"/><circle cx="80" cy="24" r="13" fill="#b58f6c"/><path d="M67 17Q80 4 93 17Q80 12 67 17Z" fill="#5c4634"/><g fill="#5c4634"><circle cx="76" cy="23" r="1.5"/><circle cx="84" cy="23" r="1.5"/></g><rect x="66" y="70" width="28" height="16" rx="6" fill="#a37f5e"/><g fill="#3f8a5a"><circle cx="26" cy="10" r="12"/><circle cx="136" cy="12" r="12"/><circle cx="24" cy="60" r="8"/></g><rect y="86" width="160" height="14" fill="#6c95ad"/><path d="M110 88H138L132 94H116Z" fill="#fff"/>',
+panda:'<rect width="160" height="100" fill="#cfe5c0"/><g stroke="#6fa64a" stroke-width="4"><line x1="14" y1="100" x2="14" y2="0"/><line x1="146" y1="100" x2="146" y2="0"/></g><g fill="#6fa64a"><ellipse cx="24" cy="20" rx="10" ry="3"/><ellipse cx="136" cy="40" rx="10" ry="3"/></g><circle cx="58" cy="30" r="12" fill="#1d1d1d"/><circle cx="102" cy="30" r="12" fill="#1d1d1d"/><ellipse cx="80" cy="58" rx="36" ry="32" fill="#fff"/><ellipse cx="66" cy="56" rx="9" ry="11" fill="#1d1d1d" transform="rotate(-25 66 56)"/><ellipse cx="94" cy="56" rx="9" ry="11" fill="#1d1d1d" transform="rotate(25 94 56)"/><circle cx="67" cy="56" r="3" fill="#fff"/><circle cx="93" cy="56" r="3" fill="#fff"/><ellipse cx="80" cy="70" rx="6" ry="4" fill="#1d1d1d"/><path d="M74 78Q80 82 86 78" stroke="#1d1d1d" stroke-width="2" fill="none"/>',
+tea:'<rect width="160" height="100" fill="#dcead8"/><rect y="70" width="160" height="30" fill="#b08a5c"/><path d="M40 52H80Q78 74 60 76Q42 74 40 52Z" fill="#fff" stroke="#9cb39a"/><ellipse cx="60" cy="52" rx="20" ry="4" fill="#d8c27a"/><path d="M42 48Q60 36 78 48Z" fill="#fff" stroke="#9cb39a"/><ellipse cx="60" cy="78" rx="24" ry="4" fill="#fff" stroke="#9cb39a"/><path d="M98 46Q100 30 116 30Q132 30 134 46Q134 72 116 72Q98 72 98 46Z" fill="#7a5a3a"/><path d="M134 50Q146 44 148 36" stroke="#7a5a3a" stroke-width="4" fill="none"/><rect x="110" y="24" width="12" height="6" rx="2" fill="#7a5a3a"/><g stroke="#fff" stroke-width="2" fill="none" opacity=".8"><path d="M54 34q-4-8 0-14"/><path d="M66 34q-4-8 0-14"/></g>',
+opera:'<rect width="160" height="100" fill="#2a1418"/><path d="M80 8Q118 10 118 46Q118 82 80 94Q42 82 42 46Q42 10 80 8Z" fill="#d62b2b"/><path d="M80 8Q100 30 80 60Q60 30 80 8Z" fill="#1d1d1d"/><path d="M50 40Q62 30 74 42Q62 50 50 40Z" fill="#fff"/><path d="M110 40Q98 30 86 42Q98 50 110 40Z" fill="#fff"/><circle cx="64" cy="41" r="3" fill="#1d1d1d"/><circle cx="96" cy="41" r="3" fill="#1d1d1d"/><path d="M62 70Q80 82 98 70Q80 76 62 70Z" fill="#1d1d1d"/><g fill="#f2b54a"><circle cx="56" cy="60" r="4"/><circle cx="104" cy="60" r="4"/><path d="M76 60L80 52L84 60Z"/></g>',
+train:'<rect width="160" height="100" fill="#e3ecf1"/><path d="M0 76H160" stroke="#888" stroke-width="2"/><path d="M0 82H160" stroke="#aaa" stroke-width="2"/><path d="M0 40H110Q150 44 156 66Q156 72 148 72H0Z" fill="#fff" stroke="#9aa7b0"/><path d="M0 60H152L156 66H0Z" fill="#b01f2b"/><path d="M112 44Q138 46 148 58H112Z" fill="#2b3a45"/><g fill="#2b3a45"><rect x="10" y="46" width="16" height="9" rx="2"/><rect x="34" y="46" width="16" height="9" rx="2"/><rect x="58" y="46" width="16" height="9" rx="2"/><rect x="82" y="46" width="16" height="9" rx="2"/></g>',
+hotel:'<rect width="160" height="100" fill="#e6dfe8"/><g fill="#7aa36a"><circle cx="24" cy="88" r="16"/><circle cx="138" cy="88" r="16"/></g><rect x="46" y="16" width="68" height="84" fill="#3b2f3a"/><g fill="#f2c46b">'+W(53,24,4,6,8,6,15)+'</g><rect x="68" y="86" width="24" height="14" fill="#b01f2b"/><rect x="58" y="8" width="44" height="10" rx="2" fill="#b01f2b"/>',
+karst:'<rect width="160" height="100" fill="#cfe3e6"/><path d="M0 100V20Q20 10 40 22V100ZM120 100V22Q140 10 160 20V100Z" fill="#6f8a6a"/><path d="M30 40Q80 20 130 40V58Q80 44 30 58Z" fill="#7d977a"/><path d="M40 100V70Q80 90 120 70V100Z" fill="#4f6d50"/><g fill="#3f7a46"><circle cx="20" cy="18" r="8"/><circle cx="140" cy="18" r="8"/><circle cx="80" cy="28" r="7"/></g><path d="M60 100Q80 92 100 100Z" fill="#7fb3c4"/>',
+shop:'<rect width="160" height="100" fill="#f3dfe2"/><path d="M50 40Q60 22 70 40" stroke="#7a1520" stroke-width="3" fill="none"/><path d="M40 40H80L84 90H36Z" fill="#b01f2b"/><path d="M88 50Q99 32 110 50" stroke="#555" stroke-width="3" fill="none"/><path d="M78 50H120L124 92H74Z" fill="#1d1d1d"/><rect x="92" y="64" width="16" height="10" fill="#f2b54a"/>',
+bar:'<rect width="160" height="100" fill="#22152a"/><g fill="#f2b54a" opacity=".6"><circle cx="20" cy="20" r="2"/><circle cx="140" cy="16" r="2"/><circle cx="122" cy="44" r="1.5"/><circle cx="34" cy="54" r="1.5"/></g><path d="M56 24H104L80 54Z" fill="#e94b55"/><path d="M56 24H104L80 54Z" fill="none" stroke="#fff" stroke-width="2"/><line x1="80" y1="54" x2="80" y2="80" stroke="#fff" stroke-width="2"/><line x1="66" y1="80" x2="94" y2="80" stroke="#fff" stroke-width="2"/><circle cx="98" cy="22" r="6" fill="#f2d14a"/>',
+city:'<rect width="160" height="100" fill="#cde0ec"/><g fill="#5b6f80"><rect x="10" y="40" width="18" height="60"/><rect x="32" y="24" width="20" height="76"/><rect x="56" y="48" width="16" height="52"/><rect x="76" y="14" width="22" height="86"/><rect x="102" y="36" width="18" height="64"/><rect x="124" y="28" width="24" height="72"/></g><g fill="#e6f0f6" opacity=".6">'+W(36,30,2,8,5,4,9)+W(80,20,2,10,5,4,10)+'</g><rect y="86" width="160" height="14" fill="#6c95ad"/>',
+park:'<rect width="160" height="100" fill="#dbeccf"/><ellipse cx="80" cy="78" rx="50" ry="12" fill="#8fc0cf"/><g fill="#7a5a3a"><rect x="28" y="54" width="4" height="18"/><rect x="128" y="56" width="4" height="16"/><rect x="78" y="40" width="4" height="16"/></g><g fill="#5f9e46"><circle cx="30" cy="40" r="18"/><circle cx="130" cy="44" r="16"/><circle cx="80" cy="30" r="14"/></g>',
+beach:'<rect width="160" height="100" fill="#bfe3f2"/><circle cx="126" cy="24" r="12" fill="#f6d36b"/><rect y="56" width="160" height="20" fill="#3d9cc4"/><rect y="74" width="160" height="26" fill="#efd9a8"/><path d="M30 76Q34 40 44 30" stroke="#7a5a3a" stroke-width="4" fill="none"/><g fill="#4f9e46"><path d="M44 30Q30 22 20 30Q32 26 44 30Z"/><path d="M44 30Q58 20 68 28Q56 26 44 30Z"/><path d="M44 30Q46 16 56 12Q48 22 44 30Z"/></g>',
+temple:'<rect width="160" height="100" fill="#f3e3cf"/><rect x="58" y="34" width="44" height="18" fill="#b01f2b"/><path d="M46 36Q80 18 114 36Z" fill="#2c2626"/><rect x="50" y="56" width="60" height="34" fill="#b01f2b"/><path d="M36 58Q80 40 124 58Z" fill="#2c2626"/><rect x="72" y="70" width="16" height="20" fill="#f2b54a"/><rect x="30" y="90" width="100" height="6" fill="#9a8a78"/>',
+mountain:'<rect width="160" height="100" fill="#d6e6ef"/><path d="M0 100L46 30L72 66L104 18L160 100Z" fill="#6f8a9c"/><path d="M104 18L94 34L104 30L112 36ZM46 30L40 40L48 38Z" fill="#fff"/><path d="M0 100L30 70L60 90L100 64L160 92V100Z" fill="#5f9e46"/>',
+food:'<rect width="160" height="100" fill="#f6e2cc"/><ellipse cx="80" cy="64" rx="56" ry="22" fill="#fff" stroke="#d8c6b0"/><ellipse cx="80" cy="60" rx="44" ry="15" fill="#e6a24a"/><g fill="#6fa64a"><circle cx="66" cy="56" r="4"/><circle cx="92" cy="58" r="4"/></g><g fill="#c8361f"><circle cx="78" cy="62" r="4"/><circle cx="100" cy="62" r="3"/></g><g stroke="#8a5a3b" stroke-width="3"><line x1="112" y1="40" x2="150" y2="14"/><line x1="118" y1="42" x2="154" y2="20"/></g>'
+};
+const ARTK=Object.keys(ART);
+const GUESS=[[/hotpot|hot pot/i,'hotpot'],[/skewer|bbq|barbecue|chuan/i,'skewers'],[/noodle|ramen|pho|xiaomian/i,'noodles'],[/tofu/i,'tofu'],[/chicken/i,'chicken'],[/cable/i,'cableway'],[/monorail/i,'monorail'],[/museum|gallery/i,'museum'],[/buddha|temple|shrine|pagoda/i,'temple'],[/panda/i,'panda'],[/tea|caf[eé]|coffee/i,'tea'],[/opera|show|theatre|theater|concert/i,'opera'],[/train|rail|station/i,'train'],[/fly|flight|airport|land/i,'plane'],[/hotel|check in|check-in|stay|hostel|resort/i,'hotel'],[/karst|gorge|bridge|canyon/i,'karst'],[/shop|mall|market|outlet/i,'shop'],[/bar|drink|club|nightlife|pub/i,'bar'],[/park|garden|lake/i,'park'],[/beach|island|sea|bay/i,'beach'],[/mount|hike|trek|peak/i,'mountain'],[/old town|street|alley|lane|stairs|village/i,'oldstreet'],[/eat|lunch|dinner|breakfast|brunch|restaurant|food|snack/i,'food'],[/view|skyline|city/i,'city']];
+const art=(k,t,wide)=>{k=ARTK.includes(k)?k:(GUESS.find(g=>g[0].test(t||''))?.[1]||'city');const bg=(ART[k].match(/fill="(#[0-9a-f]+)"/i)||[])[1]||'#ccc';return `<svg class="art" style="background:${bg}" viewBox="0 0 160 100" preserveAspectRatio="xMidYMid ${wide?'meet':'slice'}" aria-hidden="true">${ART[k]}</svg>`};
+
+const FOOD=[['5 breakfasts: xiaomian / dan dan noodles (~CNY 15 each)',14,'https://tripchina.me/chongqing-food-guide/','TripChina'],['3 hotpot dinners: Lianjie ~CNY 60, Aitieguo/Lezhi ~CNY 87, Pengpeng Ma ~CNY 80',44,'https://nihaochongqing.com/chongqing-jiangbei-hotpot-restaurant/','Ni Hao Chongqing'],['Treat dinner: Peijie Old Hotpot (~CNY 120)',23,'https://tripchina.me/chongqing-food-guide/','TripChina'],['4 casual lunches incl. bobo chicken (~CNY 50 each)',38,'https://chinatrip.site/en/blog/c/chongqing/liberation-monument-food-guide-9-eateries-001/','ChinaTrip'],['Street food & night snacks: skewers ~CNY 1 a stick, tihua, ice jelly (~CNY 300)',57,'https://citiesinsider.com/country/china/chengdu/street-food-guide/en','Cities Insider'],['Bars and drinks, 2 nights (~CNY 150)',29,'',''],['Water, desserts, coffee & extras (~CNY 175)',33,'','']];
+const TIX=[['Panda Base entry (CNY 55)',10,'https://deepchinatravel.com/destinations/chengdu-pandas/','Deep China Travel'],['Yangtze River Cableway, one-way (CNY 30)',6,'https://anjiatravel.com/chongqing-yangtze-cableway-guide','Anjia Travel'],['Leshan Buddha boat (CNY 70)',13,'https://chinafortravelers.com/guides/leshan-giant-buddha-day-trip/','China for Travelers'],['Leshan scenic area (CNY 80)',15,'https://chinafortravelers.com/guides/leshan-giant-buddha-day-trip/','China for Travelers'],['Sichuan opera, face-changing (~CNY 180)',34,'https://www.trip.com/travel-guide/attraction/chengdu/shufeng-yayun-theater-sichuan-opera-face-changing-show-grand-classical-chinese-theater-10759015/','Trip.com'],['People’s Park tea house (~CNY 30)',6,'https://fieldguidetochina.com/places/chengdu/','Field Guide to China'],['Lockers, small entries & tips buffer (~CNY 50)',10,'','']];
+const TRN=(sh,ap,ct)=>[['High-speed train Chongqing → Chengdu, 2nd class (~CNY 100)',19,'https://chinafortravelers.com/guides/chongqing-to-chengdu/','China for Travelers'],['Chengdu ↔ Leshan train, return (~CNY 100)',19,'https://chinafortravelers.com/guides/leshan-giant-buddha-day-trip/','China for Travelers'],['Leshan bus K1 or shared DiDi to the Buddha',sh,'https://www.trip.com/blog/leshan-buddha-trip/','Trip.com'],['Airport transfers: Metro Line 10 + shared DiDi to Tianfu',ap,'',''],['Metro and DiDi around both cities',ct,'','']];
+const CN={
+ title:'Chongqing + Chengdu',dates:'Fri 26 – Tue 30 Mar 2027',
+ sub:'Good Friday long weekend. Fly into Chongqing, home from Chengdu. Hotpot, pandas, the Leshan Buddha and city lights.',
+ stats:[['5 days','4 nights'],['2','leave days'],['~S$642','per person, on the ground'],['S$330–450','flights per person']],
+ dateOptions:[
+  {name:'Good Friday',dates:'Fri 26 – Tue 30 Mar',leave:'2 leave days',flights:'S$330–450',best:true,note:'Mild 11–18°C and no Chinese holiday. Chengdu food fair runs 25–27 Mar, so do Chongqing first and reach Chengdu Sunday evening. For 1 leave day, fly home Mon 29.'},
+  {name:'Hari Raya Puasa',dates:'Wed 10 – Sun 14 Mar',leave:'2 leave days',flights:'S$300–450',note:'Quietest and a bit cheaper, but cooler (10–15°C) and often grey. Sunday flight lands after midnight.'},
+  {name:'Mid-April',dates:'Thu 15 – Mon 19 Apr',leave:'3 leave days',flights:'S$400–550',note:'Greenest and warmest (15–23°C), but wettest, more leave and higher fares.'}],
+ avoid:'Avoid China’s Qingming holiday (Sat 3 – Mon 5 Apr) and Labour Day (1–5 May).',
+ weatherNote:'Late-March averages: mild days, cool nights, light rain likely.',
+ wear:'Dress in layers: T-shirt, light sweater and a packable jacket. Bring an umbrella or rain shell and shoes with grip.',
+ weather:[
+  {place:'Chongqing',days:'Fri 26 – Sun 28 Mar',hi:18,lo:11,sky:'Showers and mist',rain:'~12 rainy days a month',note:'Mild and damp. Rain is light but the city’s stairs get slippery, so wear shoes with grip. Night views can be hazy.'},
+  {place:'Chengdu & Leshan',days:'Sun 28 – Tue 30 Mar',hi:16,lo:8,sky:'Grey, light drizzle',rain:'~11 rainy days a month',note:'Mostly cloudy and humid, with drizzle rather than heavy rain (about 20 mm for the month). The 07:30 panda visit will be cool, around 8–10°C, so bring a jacket.'}],
+ days:[
+  {date:'Fri 26 Mar · Chongqing',title:'Arrive, old town and night views',img:'hongyadong',tags:['Cableway','Hongyadong at night','Hotpot'],items:[
+   ['08:15','Fly SQ818 from Changi','plane'],['13:15','Land at Jiangbei Airport. Metro Line 10 into town','city'],['14:30','Check in at Jiefangbei','hotel'],
+   ['15:30','Street food on Bayi Road and Jiaochangkou: salted duck, brown-sugar ice jelly','skewers'],['17:00','Yangtze River Cableway (CNY 30 one-way). Friday queues are shorter','cableway'],
+   ['19:00','Photograph Hongyadong lit up from across the river, not inside','hongyadong'],['20:00','Hotpot at Lianjie (in an old flat block, ~CNY 60) or Xiuniang, Linjiangmen','hotpot'],['22:00','Drinks in Jiangbeizui','bar']]},
+  {date:'Sat 27 Mar · Chongqing',title:'The "8D" city',img:'monorail',tags:['Liziba monorail','Three Gorges Museum','Local hotpot'],items:[
+   ['07:30','Liziba station: the train through a block of flats, before the crowds','monorail'],['08:30','Eling Park for skyline views','city'],['09:30','Brunch: xiaomian noodles at a local stall','noodles'],
+   ['11:00','Kuixinglou stairways and lifts','oldstreet'],['13:30','Three Gorges Museum and the Great Hall of the People','museum'],['16:30','Shop in Jiefangbei or Guanyinqiao','shop'],
+   ['19:00','Hotpot at Aitieguo or Lezhi, Jiangbei: fewer queues','hotpot'],['21:30','Rooftop or riverside bars','bar']],
+   swap:'Want nature? Swap this day for Wulong Karst: 35–52 min train plus Three Natural Bridges (CNY 155). Spectacular, but busy on Saturdays.',swapImg:'karst'},
+  {date:'Sun 28 Mar · to Chengdu',title:'Train to Chengdu',img:'train',tags:['Shibati','High-speed train','Yulin skewers'],items:[
+   ['08:30','Slow breakfast of xiaomian noodles','noodles'],['09:30','Shibati old streets, before the 10:00 crowds','oldstreet'],['13:00','High-speed train to Chengdu East (~1h15, CNY 85–191)','train'],
+   ['15:00','Check in near Chunxi Road','hotel'],['17:00','Taikoo Li and the IFS climbing panda at dusk','shop'],['19:00','Pengpeng Ma Old Hotpot','hotpot'],['21:00','Yulin skewers (~CNY 1 a stick) and small bars','skewers']]},
+  {date:'Mon 29 Mar · Leshan',title:'Leshan Giant Buddha',img:'buddha',tags:['Day trip','Bobo chicken','Sichuan opera'],items:[
+   ['07:00','Train to Leshan (~1h, CNY 43–54), then bus K1 or DiDi','train'],['08:30','Boat ride for the full front view of the Buddha (CNY 70)','buddha'],['09:30','Climb the cliff stairs (CNY 80). Ignore touts selling combo tickets','buddha'],
+   ['12:30','Bobo chicken on the riverside lanes','chicken'],['15:00','Train back to Chengdu, in by about 16:00','train'],['20:00','Face-changing Sichuan opera at Shufeng Yayun','opera'],['22:00','Late snack: Laoma Tihua or more skewers','skewers']]},
+  {date:'Tue 30 Mar · Chengdu',title:'Pandas, tea and home',img:'panda',tags:['Panda Base','Tea house','Fly home'],items:[
+   ['07:30','Panda Base at opening (CNY 55, book with passport). Pandas are most active till ~09:30','panda'],['11:30','Lunch at a tiny "fly restaurant": mapo tofu and local dishes','tofu'],
+   ['13:00','Gaiwan tea at People’s Park teahouse','tea'],['14:30','Kuanzhai Alley, for photos only','oldstreet'],['15:30','DiDi to Tianfu Airport (~1 hour)','city'],['18:25','SQ843 home, lands 23:15','plane']]}],
+ budget:{cap:700,cur:'S$',groups:[
+  {label:'4 people · 2 twin rooms',items:[['Hotels',235,[['Chongqing: Atour Bayi Square, 2 nights × ~S$110 per room, ÷ 2',110,'https://sg.trip.com/hotels/chongqing-hotel-detail-6601085/atour-hotel-chongqing-jiefangbei','Trip.com'],['Chengdu: Atour Taikoo Li, Sun 28 (food-fair rate ~S$150), ÷ 2',75,'https://sichuan.scol.com.cn/cddt/201803/56099751.html','Sichuan Online'],['Chengdu: Atour Taikoo Li, Mon 29 (~S$100), ÷ 2',50,'https://www.tripadvisor.com.sg/Hotel_Review-g297463-d34203522-Reviews-Atour_Hotel_Chengdu_Taikoo_Li_Chunxi_Road-Chengdu_Sichuan.html','Tripadvisor']]],['Food & drink',238,FOOD],['Transport',75,TRN(3,7,27)],['Tickets & shows',94,TIX]]},
+  {label:'3 people · 1 triple room',items:[['Hotels',200,[['Chongqing: family/triple room, 2 nights × ~S$135, ÷ 3',90,'https://sg.trip.com/hotels/chongqing-atour/hotels-c4b631','Trip.com'],['Chengdu: Sun 28, family room at food-fair rate (~S$180), ÷ 3',60,'https://sichuan.scol.com.cn/cddt/201803/56099751.html','Sichuan Online'],['Chengdu: Mon 29, family room (~S$150), ÷ 3',50,'https://sg.trip.com/hotels/chengdu-atour/hotels-c28b631/','Trip.com']]],['Food & drink',238,FOOD],['Transport',85,TRN(4,9,34)],['Tickets & shows',94,TIX]]},
+  {label:'3 people · 2 twin rooms',items:[['Hotels',313,[['Chongqing: 2 rooms × 2 nights × ~S$110, ÷ 3',147,'https://sg.trip.com/hotels/chongqing-hotel-detail-6601085/atour-hotel-chongqing-jiefangbei','Trip.com'],['Chengdu: 2 rooms, Sun 28 (~S$150 each), ÷ 3',100,'https://sichuan.scol.com.cn/cddt/201803/56099751.html','Sichuan Online'],['Chengdu: 2 rooms, Mon 29 (~S$100 each), ÷ 3',66,'https://www.tripadvisor.com.sg/Hotel_Review-g297463-d34203522-Reviews-Atour_Hotel_Chengdu_Taikoo_Li_Chunxi_Road-Chengdu_Sichuan.html','Tripadvisor']]],['Food & drink',238,FOOD],['Transport',85,TRN(4,9,34)],['Tickets & shows',94,TIX]]}],
+  extra:[['Return flights, mixed airlines','S$330–450','https://www.traveloka.com/en-sg/flight/route/Singapore-Chongqing.SINA.CKG','Traveloka'],['Travel insurance, single trip','S$22–50','https://www.moneysmart.sg/travel-insurance/best-china-travel-insurance-ms','MoneySmart']],
+  note:'Per person. Tap a cost to see what’s in it. CNY 1 ≈ S$0.19.'},
+ flights:[
+  {leg:'Singapore → Chongqing',flight:'Singapore Airlines SQ818',time:'Fri 26 Mar · 08:15 → 13:15',note:'Morning flight, so the holiday isn’t lost to travel.'},
+  {leg:'Chengdu Tianfu → Singapore',flight:'Singapore Airlines SQ843',time:'Tue 30 Mar · 18:25 → 23:15',note:'Cheaper option: Sichuan Airlines 3U3919, 19:05 → 00:10.'}],
+ flightNote:'Scoot has no direct flights here. Book now: long-weekend fares rise fast.',
+ hotels:[
+  {city:'Chongqing',name:'Atour Hotel, Bayi Square, Jiefangbei',price:'~S$110 / night',why:'4-star, twin rooms, 290 m from Jiaochangkou metro. Extra bed CNY 48.'},
+  {city:'Chongqing',name:'Atour Raffles Plaza Riverview',price:'from ~S$90 / night',why:'River-view twin rooms; walk to Hongyadong.'},
+  {city:'Chengdu',name:'Atour Taikoo Li Chunxi Road',price:'S$75–110 / night',why:'Walk to Chunxi Road, Taikoo Li and the metro. Sun 28 may be ~S$150 due to the food fair, so book free-cancellation now.'}],
+ food:[
+  {city:'Chongqing',picks:[['Lianjie Hotpot','Inside an old flat block, ~CNY 60','hotpot'],['Xiuniang Hotpot','Linjiangmen, old-Chongqing flavour','hotpot'],['Aitieguo / Lezhi','Jiangbei, fewer queues','hotpot'],['Peijie Old Hotpot','Treat dinner; arrive 17:00 to skip the queue','hotpot'],['Xiaomian stalls','Breakfast noodles','noodles']]},
+  {city:'Chengdu',picks:[['Pengpeng Ma Old Hotpot','200 m from Chunxi Road','hotpot'],['Yulin skewers & night market','~CNY 1 a stick, open till late','skewers'],['Wang Laozao','Yulin 9th Lane','skewers'],['Chen Mapo Tofu','Go at 11:30 to beat the lunch crowd','tofu'],['Bobo chicken','In Leshan, Day 4','chicken']]}],
+ skip:['Food on Jinli and the Kuanzhai Alley main strip','Skewers in tourist areas (CNY 2–5 vs ~1 locally)','"Internet-famous" spots with long lines'],
+ checklist:[
+  {group:'Book now',items:['Flights (long-weekend fares rise)','Chengdu hotel for Sun 28, free cancellation','Travel insurance: FWD Premium (~S$28) or MSIG Standard (~S$22–34)']},
+  {group:'Entry',items:['Singapore passport: visa-free up to 30 days','Passport valid 6+ months','China Digital Arrival Card before landing','Re-check MFA advice a week before']},
+  {group:'Apps',items:['Alipay & WeChat Pay with a back-up card','DiDi','Amap or Baidu Maps','Trip.com or 12306 for trains & tickets','Offline translation']},
+  {group:'Pack',items:['Layers for 10–20°C + light jacket','Rain shell or umbrella','Grippy shoes for wet stairs','China plug adaptor & power bank','Tissues, wet wipes, stomach meds']},
+  {group:'On the ground',items:['Roaming pass bought (hotel Wi-Fi blocks Google/WhatsApp)','Carry passport every day','Use DiDi, not street taxis']}]
+};
+
+let trips=[],db=null,sample=null,dl=null,assets=null,atts=[],dbReady=false,gen={};
+let F={step:0,a:{}};
+const app=$('#app');
+
+const Q=[
+ [{id:'name',t:'text',l:'Give this trip a name',ph:'e.g. Bangkok girls’ trip'},
+  {id:'dest',t:'text',l:'Where do you want to go?',ph:'Country, cities, or “suggest somewhere”'},
+  {id:'purpose',t:'one',l:'Purpose',o:['Leisure','Business','Business + leisure']},
+  {id:'occasion',t:'one',l:'Celebrating anything?',o:['No','Birthday','Anniversary','Honeymoon','Proposal','Graduation','Reunion','Bachelor / hen party','Babymoon','Retirement']},
+  {id:'occ',t:'text',l:'Or describe the occasion',ph:'e.g. Mum’s 60th birthday, 10th wedding anniversary'},
+  {id:'flex',t:'one',l:'How fixed are the dates?',o:['Fixed','± a few days','Flexible month','Suggest the best time']},
+  {id:'when',t:'text',l:'Dates or month',ph:'e.g. 26–30 Mar 2027, or “May”'},
+  {id:'length',t:'one',l:'Trip length',o:['Weekend (2–3 days)','4–6 days','7–9 days','10+ days']},
+  {id:'from',t:'text',l:'Departing from',ph:'Singapore (Changi)'}],
+ [{id:'who',t:'one',l:'Who’s going?',o:['Solo','Couple','Family with kids','Friends / colleagues']},
+  {id:'adults',t:'num',l:'Adults'},{id:'kids',t:'num',l:'Children (and ages in notes)'},
+  {id:'passport',t:'text',l:'Passports held',ph:'e.g. Singapore'},
+  {id:'budget',t:'num',l:'Budget per person'},
+  {id:'cur',t:'sel',l:'Currency',o:['SGD','MYR','USD','EUR','RMB']},
+  {id:'covers',t:'one',l:'The budget covers',o:['Everything incl. flights','Everything except flights']},
+  {id:'level',t:'one',l:'Comfort level',o:['Budget','Mid-range','Upscale','Luxury']}],
+ [{id:'fly',t:'many',l:'Flights',o:['Cheapest','Budget airlines OK','Full-service only','Direct only','Use miles']},
+  {id:'stay',t:'one',l:'Where to stay',o:['Hostel / budget','3-star','4-star','5-star','Apartment','Recommend by budget']},
+  {id:'rooms',t:'one',l:'Room sharing',o:['2 per room','3–4 per room','Own room each','Mixed']},
+  {id:'move',t:'many',l:'Getting around',o:['Metro / bus','Ride-hailing','Private driver','Self-drive','Group tours']},
+  {id:'base',t:'one',l:'Bases',o:['One base','Two cities','Several stops']}],
+ [{id:'pace',t:'one',l:'Pace',o:['Relaxed','Balanced','Packed']},
+  {id:'tours',t:'one',l:'Tours',o:['On our own','Mix','Mostly guided']},
+  {id:'likes',t:'many',l:'Interests',o:['Food','City views','Nature','Beaches','History & culture','Museums & art','Shopping','Nightlife','Theme parks','Photo spots','Wellness & spa','Local life']},
+  {id:'avoid',t:'many',l:'Avoid',o:['Crowds & queues','Tourist traps','Long bus rides','Early starts','Hiking']},
+  {id:'must',t:'area',l:'Must-dos',ph:'Anything you can’t leave without doing'}],
+ [{id:'diet',t:'many',l:'Dietary needs',o:['None','Halal','Vegetarian','No beef','No pork','Allergies']},
+  {id:'spice',t:'one',l:'Spice level',o:['Very spicy','Medium','Mild','Mixed group']},
+  {id:'eat',t:'many',l:'Eating style',o:['Street food','Famous places (queue OK)','Casual sit-down','A few nice dinners']},
+  {id:'extras',t:'many',l:'Also include',o:['Visa & entry rules','Apps to install','Packing list','Travel insurance','eSIM / data advice']},
+  {id:'notes',t:'area',l:'Anything else?',ph:'Mobility, medical needs, celebrations, past trip likes and dislikes…'}]
+];
+const STEPS=['The basics','Travellers & budget','Flights & stay','Style & interests','Food & extras'];
+
+function nav(){const h=location.hash.slice(1)||'trips';$('#nTrips').className=h==='trips'||h.startsWith('trip-')?'on':'';$('#nPlan').className=h==='plan'?'on':''}
+function route(){const h=location.hash.slice(1);nav();
+ if(h==='plan')planView();else if(h.startsWith('trip-'))tripView(h.slice(5));else home();chatUI()}
+function rerender(){const h=location.hash.slice(1);if(h!=='plan')route()}
+
+function hero(t,small,extra){return `<div class="hero${small?' small':''}">${sky()}<div class="wrap">
+ <div class="kick">${esc(t.kick||'Your trip')}</div><h1>${esc(t.title)}</h1>
+ ${t.dates?`<p class="sub"><b>${esc(t.dates)}</b>${t.sub?' · '+esc(t.sub):''}</p>`:''}
+ ${t.stats?`<div class="stats">${t.stats.slice(0,4).map(s=>`<div><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join('')}</div>`:''}
+ ${extra||''}</div></div>`}
+
+function tripCard(id,t,status){return `<a class="tripcard" href="#trip-${esc(id)}"><div class="band"></div><div class="in">
+ <h3>${esc(t.title||'Untitled trip')}</h3><div class="muted" style="font-size:14px;margin-top:4px">${esc(t.dates||'Dates to be set')}</div>
+ <div style="margin-top:8px"><span class="pill">${esc(status)}</span></div></div></a>`}
+
+function home(){
+ const ch=trips.find(x=>x.id==='china'),mine=trips.filter(x=>x.id!=='china').slice().sort((a,b)=>(b.created||0)-(a.created||0));
+ app.innerHTML=hero({...(ch?.plan||CN),kick:'Next trip'},false,`<div class="cta"><a class="btn light" href="#trip-china">Open trip</a><a class="btn ghost" href="#plan">Plan a new trip</a></div>`)+
+ `<div class="wrap"><section><div class="head"><h2>All trips</h2><p>${dbReady?'Shared with everyone in your group':(db===null?'Saving is off in this view':'Loading…')}</p></div>
+ <div class="grid">${tripCard('china',ch?.plan||CN,ch?.plan?'Ready · edited':'Ready · researched')}${mine.map(t=>tripCard(t.id,t.plan||{title:t.title,dates:t.answers?.when},t.plan?'Ready':'Brief saved')).join('')}
+ <a class="tripcard" href="#plan" style="display:grid;place-items:center;min-height:120px;border-style:dashed"><b style="color:var(--red)">+ Plan a new trip</b></a></div></section></div>`;
+}
+
+function day(d,i){const items=d.items||[['Morning',d.m],['Afternoon',d.a],['Evening',d.e]].filter(x=>x[1]);return `<details class="card day"><summary><div class="banner">${art(d.img,d.title+' '+(d.tags||[]).join(' '),1)}</div><div class="drow"><div class="num">${i+1}</div><div>
+ <div class="d">${esc(d.date)}</div><h3>${esc(d.title)}</h3><div>${(d.tags||[]).map(x=>`<span class="pill">${esc(x)}</span>`).join('')}</div>
+ <div class="more"><span class="lbl"></span><span class="ar">⌄</span></div></div></div></summary>
+ <ol class="tl">${items.map(x=>`<li><time>${esc(x[0])}</time><div class="thumb">${art(x[2],x[1])}</div><p>${esc(x[1])}</p></li>`).join('')}</ol>
+ ${d.swap?`<div class="swap"><div class="thumb">${art(d.swapImg,d.swap)}</div><p><b>Swap idea</b>${esc(d.swap)}</p></div>`:''}</details>`}
+
+const BC=['var(--red)','var(--jade)','#d9a24a','#6b5a8e','#3f7fbf','#c26a3a'];
+const lnk=(u,t)=>/^https:\/\//.test(u||'')?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t||'Source')} ↗</a>`:'<i>Estimate</i>';
+function bars(b,gi){const g=b.groups[gi],tot=g.items.reduce((s,x)=>s+(+x[1]||0),0),max=Math.max(b.cap||tot,tot),over=b.cap&&tot>b.cap;
+ return `<div class="bars">${g.items.map((x,i)=>{const L=Array.isArray(x[2])?x[2]:[],row=`<span>${esc(x[0])}</span><div class="track"><div class="fill" style="width:${Math.round((+x[1]||0)/max*100)}%;background:${BC[i%BC.length]}"></div></div><span class="v">${esc(b.cur)}${esc(x[1])}</span>`;
+  return L.length?`<details class="brow"><summary class="row">${row}<span class="ar">⌄</span></summary><div class="lines">${L.map(l=>`<div class="ln"><span>${esc(l[0])}</span><b>${esc(b.cur)}${esc(l[1])}</b><span class="sl">${lnk(l[2],l[3])}</span></div>`).join('')}</div></details>`:`<div class="row">${row}<span></span></div>`}).join('')}</div>
+ <div class="total"><span>Total per person</span><b>${esc(b.cur)}${tot}</b></div>
+ ${b.cap?`<div class="meter${over?' over':''}"><div style="width:${Math.min(100,Math.round(tot/b.cap*100))}%"></div></div>
+ <p class="muted" style="font-size:14px;margin:8px 0 0">${over?`<b style="color:var(--red)">${esc(b.cur)}${tot-b.cap} over</b>`:`<b style="color:var(--jade)">${esc(b.cur)}${b.cap-tot} left</b> for shopping`} of your ${esc(b.cur)}${b.cap} budget</p>`:''}
+ ${b.extra?.length?`<div class="extra"><b>Not included</b>${b.extra.map(e=>`<div class="ln"><span>${esc(e[0])}</span><b>${esc(e[1])}</b><span class="sl">${lnk(e[2],e[3])}</span></div>`).join('')}</div>`:''}`}
+
+function ckKey(id){return 'ck-'+id}
+function getCk(id){try{return JSON.parse(localStorage.getItem(ckKey(id))||'[]')}catch{return[]}}
+
+function renderPlan(p,id,extra){
+ const ck=getCk(id),secs=[['dates','Dates',p.dateOptions],['weather','Weather',p.weather],['days','Days',p.days],['budget','Budget',p.budget],['flights','Flights',p.flights],['stay','Stay',p.hotels],['food','Food',p.food],['check','Checklist',p.checklist]].filter(s=>s[2]&&(s[2].length||s[2].groups));
+ let h=hero(p,true,dl?`<div class="cta"><button class="btn light" data-pdf="${esc(id)}">⤓ Export PDF</button></div>`:'')+`<div class="secnav"><div class="wrap">${secs.map(s=>`<a href="#trip-${esc(id)}" data-go="${s[0]}">${s[1]}</a>`).join('')}</div></div><div class="wrap">`;
+ if(extra)h+=extra;
+ if(p.dateOptions?.length)h+=`<section id="s-dates"><div class="head"><h2>When to go</h2><p>${esc(p.avoid||'')}</p></div><div class="grid">${p.dateOptions.map(o=>`<details class="card${o.best?' best':''}"${o.best?' open':''}><summary>
+ ${o.best?'<span class="tag">Recommended</span>':''}<h3>${esc(o.dates)}</h3><div class="muted" style="font-size:14px">${esc(o.name)}</div>
+ <div><span class="pill">${esc(o.leave)}</span><span class="pill">Flights ${esc(o.flights)}</span></div><div class="more"><span class="lbl"></span><span class="ar">⌄</span></div></summary><div class="body">${esc(o.note)}</div></details>`).join('')}</div></section>`;
+ if(p.weather?.length)h+=`<section id="s-weather"><div class="head"><h2>Weather</h2><p>${esc(p.weatherNote||'')}</p></div><div class="grid">${p.weather.map(w=>{const lo=+w.lo,hi=+w.hi,ok=isFinite(lo)&&isFinite(hi),sc=v=>Math.max(0,Math.min(100,(v+5)/45*100));
+  return `<details class="card wx"><summary><div class="muted" style="font-size:13px">${esc(w.days||'')}</div><h3>${esc(w.place)}</h3>
+  <div class="deg">${ok?`${lo}–${hi}<small>°C</small>`:esc(w.temp||'')}</div>
+  ${ok?`<div class="range" aria-hidden="true"><div style="left:${sc(lo)}%;width:${sc(hi)-sc(lo)}%"></div></div><div class="scale"><span>Cold</span><span>Mild</span><span>Hot</span></div>`:''}
+  <div><span class="pill">${esc(w.sky||'')}</span><span class="pill">${esc(w.rain||'')}</span></div>
+  <div class="more"><span class="lbl"></span><span class="ar">⌄</span></div></summary><div class="body">${esc(w.note||'')}</div></details>`}).join('')}</div>
+  ${p.wear?`<p class="card" style="margin:12px 0 0"><b>What to wear:</b> ${esc(p.wear)}</p>`:''}</section>`;
+ if(p.days?.length)h+=`<section id="s-days"><div class="head"><h2>Day by day</h2><p>Tap a day for the full plan</p></div><div style="display:grid;gap:10px">${p.days.map(day).join('')}</div></section>`;
+ if(p.budget?.groups?.length)h+=`<section id="s-budget"><div class="head"><h2>Budget per person</h2><p>${esc(p.budget.note||'')}</p></div><div class="card">
+ ${p.budget.groups.length>1?`<div class="seg" role="group" aria-label="Group size">${p.budget.groups.map((g,i)=>`<button data-bg="${i}" aria-pressed="${i===0}">${esc(g.label)}</button>`).join('')}</div>`:`<p class="muted" style="margin:0 0 6px">${esc(p.budget.groups[0].label||'')}</p>`}
+ <div id="bars">${bars(p.budget,0)}</div></div></section>`;
+ if(p.flights?.length)h+=`<section id="s-flights"><div class="head"><h2>Flights</h2><p>${esc(p.flightNote||'')}</p></div><div class="card">${p.flights.map(f=>`<div class="flight"><div class="fl"><div class="thumb">${art('plane')}</div><div><div class="muted" style="font-size:13px">${esc(f.leg)}</div><b>${esc(f.time)}</b><div style="font-size:14px">${esc(f.flight)}</div></div></div><div class="muted" style="font-size:14px;max-width:260px">${esc(f.note||'')}</div></div>`).join('')}</div></section>`;
+ if(p.hotels?.length)h+=`<section id="s-stay"><div class="head"><h2>Where to stay</h2><p>Twin rooms, near the metro</p></div><div class="grid">${p.hotels.map(o=>`<details class="card pic"><summary><div class="banner sm">${art(o.img||'hotel',o.name,1)}</div><div class="pin"><div class="muted" style="font-size:13px">${esc(o.city)}</div><h3>${esc(o.name)}</h3><span class="pill">${esc(o.price)}</span><div class="more"><span class="lbl"></span><span class="ar">⌄</span></div></div></summary><div class="body" style="margin:0 18px 16px">${esc(o.why)}</div></details>`).join('')}</div></section>`;
+ if(p.food?.length)h+=`<section id="s-food"><div class="head"><h2>Where to eat</h2><p>Local favourites, short queues</p></div><div class="grid">${p.food.map(c=>`<div class="card"><h3>${esc(c.city)}</h3><ul class="list" style="margin-top:8px">${(c.picks||[]).map(x=>`<li class="fp"><div class="thumb">${art(x[2],x[0]+' '+x[1])}</div><div><b style="font-weight:600">${esc(x[0])}</b><div class="muted" style="font-size:14px">${esc(x[1])}</div></div></li>`).join('')}</ul></div>`).join('')}
+ ${p.skip?.length?`<details class="card"><summary><h3>Skip these</h3><div class="muted" style="font-size:14px">${p.skip.length} tourist traps</div><div class="more"><span class="lbl"></span><span class="ar">⌄</span></div></summary><ul class="list body">${p.skip.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:''}</div></section>`;
+ if(p.checklist?.length){let n=0;const all=p.checklist.reduce((s,g)=>s+(g.items||[]).length,0);
+  h+=`<section id="s-check"><div class="head"><h2>Checklist</h2><p class="prog" id="prog"></p></div><div class="grid">${p.checklist.map((g,gi)=>`<details class="card ck"${gi===0?' open':''}><summary><h3>${esc(g.group)}</h3><div class="muted" style="font-size:14px">${(g.items||[]).length} items</div><div class="more"><span class="lbl"></span><span class="ar">⌄</span></div></summary><div class="body">${(g.items||[]).map(x=>{const k=gi+'-'+(n++);return `<label><input type="checkbox" data-ck="${k}"${ck.includes(k)?' checked':''}><span>${esc(x)}</span></label>`}).join('')}</div></details>`).join('')}</div></section>`;
+  h=h.replace('id="prog"></p>',`id="prog" data-all="${all}"></p>`)}
+ const src=(p.sources||[]).filter(s=>/^https:\/\//.test(s.url||''));
+ if(src.length)h+=`<section><details class="card src"><summary><h3>Sources</h3><div class="more"><span class="lbl"></span><span class="ar">⌄</span></div></summary><div class="body">${src.map(s=>`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title||s.url)}</a>`).join('')}</div></details></section>`;
+ h+=`<p class="note">Times are a guide; prices are estimates, so check live before booking. Pictures are illustrations, not photos.</p></div>`;
+ app.innerHTML=h;
+ app.dataset.trip=id;app._plan=p;prog();
+}
+function prog(){const e=$('#prog');if(!e)return;const c=app.querySelectorAll('[data-ck]:checked').length;e.textContent=`${c} of ${e.dataset.all} done`}
+
+function brief(t){const a=t.answers||{};return `<section><div class="head"><h2>Your answers</h2></div><div class="card"><dl class="review">${Q.flat().filter(q=>a[q.id]!=null&&a[q.id]!==''&&!(Array.isArray(a[q.id])&&!a[q.id].length)).map(q=>`<dt>${esc(q.l)}</dt><dd>${esc(Array.isArray(a[q.id])?a[q.id].join(', '):a[q.id])}</dd>`).join('')}</dl></div></section>`}
+
+function tripView(id){
+ if(id==='china')return renderPlan(trips.find(x=>x.id==='china')?.plan||CN,'china');
+ const t=trips.find(x=>x.id===id);
+ if(!t){app.innerHTML=hero({title:dbReady?'Trip not found':'Loading trip…'},true)+`<div class="wrap"><section><a class="btn" href="#trips">Back to my trips</a></section></div>`;return}
+ const g=gen[id];
+ const st=g==='busy'?`<div class="status"><div class="spin"></div><div><b>Planning your trip…</b><div class="muted" style="font-size:14px">Researching dates, flights, hotels and food. This can take a minute or two.</div></div></div>`:
+  g&&g!=='busy'?`<div class="status"><div><b>Couldn’t create the plan.</b><div class="muted" style="font-size:14px">${esc(g)}</div></div></div>`:'';
+ const tools=`<div class="cta" style="margin-top:18px">${sample?`<button class="btn" data-gen="${esc(id)}"${g==='busy'?' disabled':''}>${t.plan?'Regenerate plan':'Create my plan'}</button>`:''}<button class="btn ghost" data-del="${esc(id)}">Delete trip</button></div>`;
+ if(t.plan)return renderPlan(t.plan,id,st+tools);
+ app.innerHTML=hero({title:t.title||'New trip',dates:t.answers?.when||'',kick:'Trip brief'},true)+`<div class="wrap">${st}${sample?'':'<div class="status"><div>Plan generation isn’t available in this view. Your brief is saved.</div></div>'}${tools}${brief(t)}</div>`;
+}
+
+function planView(){
+ const s=F.step,last=s===Q.length;
+ let h=hero({title:'Plan a new trip',kick:`Step ${Math.min(s+1,Q.length+1)} of ${Q.length+1}`,sub:'About 10 minutes. Skip anything that doesn’t apply.',dates:last?'Review':STEPS[s]},true)+`<div class="form"><div class="steps">${[...Q,0].map((_,i)=>`<div class="${i<=s?'on':''}"></div>`).join('')}</div>`;
+ if(!last){h+=`<h2 style="margin-bottom:18px">${STEPS[s]}</h2>`;
+  const qs=Q[s];let i=0;
+  while(i<qs.length){const q=qs[i],nx=qs[i+1];
+   if((q.t==='num'||q.t==='sel'||q.t==='text'&&q.id==='when')&&nx&&(nx.t==='num'||nx.t==='sel')){h+=`<div class="two">${field(q)}${field(nx)}</div>`;i+=2}else{h+=field(q);i++}}
+  h+=`<div class="navbtns">${s?'<button class="btn ghost" data-step="-1">Back</button>':'<span></span>'}<button class="btn" data-step="1">Next</button></div>`}
+ else{h+=`<h2 style="margin-bottom:14px">Check your answers</h2>${brief({answers:F.a})}<div class="navbtns"><button class="btn ghost" data-step="-1">Back</button><button class="btn" id="save">${sample?'Save & create my plan':'Save trip'}</button></div><p class="note" id="saveMsg"></p>`}
+ app.innerHTML=h+'</div>';
+}
+function field(q){const v=F.a[q.id];
+ if(q.t==='one'||q.t==='many')return `<div class="q"><span class="ql">${esc(q.l)}</span>${q.t==='many'?'<div class="hint">Pick any</div>':''}<div class="chips">${q.o.map(o=>`<button type="button" class="chip" data-q="${q.id}" data-v="${esc(o)}" aria-pressed="${q.t==='many'?(v||[]).includes(o):v===o}">${esc(o)}</button>`).join('')}</div></div>`;
+ if(q.t==='area')return `<div class="q"><label for="q_${q.id}">${esc(q.l)}</label><textarea id="q_${q.id}" data-f="${q.id}" placeholder="${esc(q.ph||'')}">${esc(v||'')}</textarea></div>`;
+ if(q.t==='sel')return `<div class="q"><label for="q_${q.id}">${esc(q.l)}</label><select id="q_${q.id}" data-f="${q.id}">${q.o.map(o=>`<option${(v||q.o[0])===o?' selected':''}>${esc(o)}</option>`).join('')}</select></div>`;
+ return `<div class="q"><label for="q_${q.id}">${esc(q.l)}</label><input id="q_${q.id}" data-f="${q.id}" type="${q.t==='num'?'number':'text'}"${q.t==='num'?' inputmode="numeric" min="0"':''} placeholder="${esc(q.ph||'')}" value="${esc(v||'')}"></div>`}
+
+const SCHEMA=`{"title":"short trip name","dates":"e.g. Fri 26 – Tue 30 Mar 2027","sub":"one short line","stats":[["5 days","4 nights"],["2","leave days"],["~S$640","per person"],["S$400","flights"]],"avoid":"one line on dates to avoid","dateOptions":[{"name":"","dates":"","leave":"","flights":"","note":"max 30 words","best":true}],"weatherNote":"one line","wear":"what to pack/wear, max 30 words","weather":[{"place":"city","days":"dates there","hi":18,"lo":11,"sky":"2-4 words","rain":"e.g. ~12 rainy days a month","note":"max 30 words"}],"days":[{"date":"Fri 26 Mar · City","title":"3–6 words","img":"KEY","tags":["","",""],"items":[["08:15","task, max 18 words","KEY"]],"swap":"optional","swapImg":"KEY"}],"budget":{"cap":700,"cur":"S$","note":"what is excluded","groups":[{"label":"4 people · 2 rooms","items":[["Hotels",235,[["what it is, e.g. Hotel X, 2 nights × S$110, ÷ 2",110,"https://source-url","Source site name"]]],["Food & drink",238,[["line",40,"https://...","site"]]]]}],"extra":[["Return flights","S$330–450","https://...","site"]]},"flights":[{"leg":"A → B","flight":"airline + number","time":"day · hh:mm → hh:mm","note":""}],"flightNote":"","hotels":[{"city":"","name":"","price":"","why":"max 25 words"}],"food":[{"city":"","picks":[["name","max 10 words","KEY"]]}],"skip":[""],"checklist":[{"group":"","items":["short item"]}],"sources":[{"title":"","url":"https://..."}]}`;
+
+async function generate(id){
+ const t=trips.find(x=>x.id===id);if(!t||!sample)return;
+ gen[id]='busy';rerender();
+ try{
+  const lim=await sample.limits().catch(()=>({}));
+  const today=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+  const p=await sample.json(`You are an experienced travel planner. Today is ${today}. Plan this trip from the traveller's answers below. If dates are flexible, choose the best dates that join onto a weekend or public holiday and have the cheapest flights, and give up to 3 date options. Respect budget, diet, pace, interests and things to avoid. If they are celebrating an occasion, plan a fitting moment for it (e.g. a special dinner or experience) and mention it in the relevant day. Give the typical weather for each place at the trip dates (average high and low in °C as numbers, rain and sky), and what to wear. Recommend real, specific hotels, restaurants and flights with indicative prices. Prefer local favourites over places with long queues. Write in British English, simple words, short sentences. Keep every text field short (limits in the schema); detail is shown only when tapped. Budget items are per person in the traveller's currency, as numbers; break each into its individual costs (they must add up to the item total) and give the real web page each cost comes from (leave url empty if it is your estimate). Give one budget group per likely room arrangement. Include a practical checklist (entry rules for their passport, apps, packing, insurance) where relevant.\n\nAnswers (JSON):\n${JSON.stringify(t.answers)}\n\nGive each day 5–9 timed items (24-hour times) in order. For every KEY use one of: ${ARTK.join(', ')}.\n\nReturn only JSON matching this shape:\n${SCHEMA}`,{modelTier:'complex',webSearch:!!lim?.webSearch});
+  if(!p||typeof p!=='object'||!Array.isArray(p.days))throw new Error('The plan came back incomplete. Please try again.');
+  const cur=trips.find(x=>x.id===id)||t;
+  await db.doc('trips/'+id).set({...cur,plan:p,updated:Date.now()});
+  delete gen[id];
+ }catch(e){gen[id]=e?.code==='rate_limited'?'Too many requests right now. Try again in a few minutes.':e?.code==='not_granted'?'Permission to ask Claude was not given.':(e?.message||'Something went wrong.')}
+ rerender();
+}
+
+document.addEventListener('click',async e=>{
+ const go=e.target.closest('[data-go]');if(go){e.preventDefault();document.getElementById('s-'+go.dataset.go)?.scrollIntoView({behavior:'smooth'});return}
+ const c=e.target.closest('.chip');if(c){const q=Q.flat().find(x=>x.id===c.dataset.q),v=c.dataset.v;
+  if(q.t==='many'){const a=F.a[q.id]||[];F.a[q.id]=a.includes(v)?a.filter(x=>x!==v):[...a,v];c.setAttribute('aria-pressed',F.a[q.id].includes(v))}
+  else{F.a[q.id]=F.a[q.id]===v?'':v;c.parentNode.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===F.a[q.id]))}
+  snap();return}
+ const st=e.target.closest('[data-step]');if(st){F.step=Math.max(0,Math.min(Q.length,F.step+ +st.dataset.step));snap();planView();window.scrollTo(0,0);return}
+ const bg=e.target.closest('[data-bg]');if(bg){const p=app._plan;bg.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===bg));$('#bars').innerHTML=bars(p.budget,+bg.dataset.bg);return}
+ if(e.target.id==='save'){const a=F.a,msg=$('#saveMsg');
+  if(!db){msg.textContent='Saving isn’t available in this view. Open the page while signed in to claude.ai.';return}
+  e.target.disabled=true;msg.textContent='Saving…';
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const doc={id,created:Date.now(),title:a.name||a.dest||'New trip',answers:a,plan:null};
+  try{await db.doc('trips/'+id).set(doc);if(!trips.some(x=>x.id===id))trips.push(doc);F={step:0,a:{}};snap();location.hash='trip-'+id;if(sample)generate(id)}
+  catch(err){e.target.disabled=false;msg.textContent='Couldn’t save: '+(err?.message||'please try again.')}
+  return}
+ const pb=e.target.closest('[data-pdf]');if(pb){exportPdf(pb);return}
+ const gb=e.target.closest('[data-gen]');if(gb){generate(gb.dataset.gen);return}
+ const del=e.target.closest('[data-del]');if(del){if(del.dataset.sure){try{await db.doc('trips/'+del.dataset.del).delete();trips=trips.filter(x=>x.id!==del.dataset.del);location.hash='trips'}catch(err){del.textContent='Couldn’t delete'}}else{del.dataset.sure=1;del.textContent='Tap again to delete'}}
+});
+document.addEventListener('input',e=>{const f=e.target.dataset.f;if(f){F.a[f]=e.target.value;snap()}});
+document.addEventListener('change',e=>{const f=e.target.dataset.f;if(f){F.a[f]=e.target.value;snap()}
+ const k=e.target.dataset.ck;if(k!=null){const id=app.dataset.trip;let s=getCk(id);s=e.target.checked?[...new Set([...s,k])]:s.filter(x=>x!==k);try{localStorage.setItem(ckKey(id),JSON.stringify(s))}catch{}prog()}});
+
+function snap(){}
+let jsLoad=null;
+const loadPdf=()=>jsLoad||=new Promise((ok,no)=>{if(window.jspdf)return ok();const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';sc.onload=ok;sc.onerror=()=>{jsLoad=null;no(new Error('Could not load the PDF tool. Check your connection and try again.'))};document.head.append(sc)});
+const T=x=>String(x??'').replace(/→/g,'to').replace(/≈/g,'~').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/[✓✎⤓]/g,'').replace(/[^\x00-\xff–—•…]/g,'');
+const keyOf=(k,t)=>ARTK.includes(k)?k:(GUESS.find(g=>g[0].test(t||''))?.[1]||'city');
+const png=k=>new Promise(r=>{const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=480;c.height=300;c.getContext('2d').drawImage(im,0,0,480,300);r(c.toDataURL('image/jpeg',.88))}catch{r(null)}};im.onerror=()=>r(null);
+ im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100" width="480" height="300">${ART[k]}</svg>`)});
+async function makePdf(p,id){
+ await loadPdf();const{jsPDF}=window.jspdf,d=new jsPDF({unit:'mm',format:'a4'});
+ const M=16,W=178,PH=297,RED=[176,31,43],INK=[28,21,23],MUTE=[110,98,101],LINE=[228,218,219],JADE=[15,110,95],NIGHT=[26,15,22];
+ const ks=new Set(['plane','hotel','city']);(p.days||[]).forEach(x=>{ks.add(keyOf(x.img,x.title));(x.items||[]).forEach(i=>ks.add(keyOf(i[2],i[1])));if(x.swap)ks.add(keyOf(x.swapImg,x.swap))});(p.hotels||[]).forEach(o=>ks.add(keyOf(o.img||'hotel',o.name)));(p.food||[]).forEach(c=>(c.picks||[]).forEach(x=>ks.add(keyOf(x[2],x[0]+' '+x[1]))));
+ const im={};await Promise.all([...ks].map(async k=>im[k]=await png(k)));
+ const pic=(k,x,yy,w,h)=>{if(im[k])try{d.addImage(im[k],'JPEG',x,yy,w,h)}catch{}};
+ let y=M;
+ const set=(sz,st,c)=>{d.setFont('helvetica',st||'normal');d.setFontSize(sz);d.setTextColor(...(c||INK))};
+ const wrap=(s,w)=>d.splitTextToSize(T(s),w);
+ const lh=sz=>sz*0.3528*1.35;
+ const put=(lines,x,yy,sz)=>{d.text(lines,x,yy+sz*0.3528*0.8,{lineHeightFactor:1.35});return lines.length*lh(sz)};
+ const need=h=>{if(y+h>PH-18){d.addPage();y=M}};
+ const h2=(t,sub)=>{need(42);y+=6;d.setFillColor(...RED);d.rect(M,y,10,1.4,'F');y+=4;set(16,'bold');put([T(t)],M,y,16);y+=8;if(sub){set(9.5,'normal',MUTE);y+=put(wrap(sub,W),M,y,9.5)+1}y+=2};
+ const rule=()=>{d.setDrawColor(...LINE);d.setLineWidth(.25);d.line(M,y,M+W,y)};
+ // cover
+ d.setFillColor(...NIGHT);d.rect(0,0,210,78,'F');
+ const ck0=keyOf(p.days?.[0]?.img,p.title);pic(ck0,118,10,80,50);d.setFillColor(...NIGHT);
+ set(10,'normal',[255,217,168]);put(['Trip plan'],M,14,10);
+ set(26,'bold',[255,255,255]);const tl=wrap(p.title,96);put(tl,M,20,26);let cy=20+tl.length*lh(26)+2;
+ set(11,'bold',[255,255,255]);if(p.dates)cy+=put(wrap(p.dates,96),M,cy,11);
+ set(9.5,'normal',[230,220,224]);if(p.sub)cy+=put(wrap(p.sub,96).slice(0,4),M,cy+1,9.5);
+ y=86;
+ if(p.stats?.length){const n=Math.min(4,p.stats.length),bw=(W-(n-1)*4)/n;p.stats.slice(0,n).forEach((st,i)=>{const x=M+i*(bw+4);d.setFillColor(247,242,242);d.setDrawColor(...LINE);d.roundedRect(x,y,bw,20,3,3,'FD');set(13,'bold');put([T(st[0])],x+4,y+3.5,13);set(8.5,'normal',MUTE);put(wrap(st[1],bw-8).slice(0,2),x+4,y+10.5,8.5)});y+=26}
+ // dates
+ if(p.dateOptions?.length){h2('When to go',p.avoid);p.dateOptions.forEach(o=>{set(9.5,'normal',MUTE);const nl=wrap(o.note,W-8),hh=14+nl.length*lh(9.5);need(hh+3);
+  if(o.best){d.setFillColor(251,233,234);d.setDrawColor(...RED)}else{d.setFillColor(255,255,255);d.setDrawColor(...LINE)}d.roundedRect(M,y,W,hh,3,3,'FD');
+  set(11.5,'bold',o.best?RED:INK);put([T((o.best?'Recommended: ':'')+o.dates)],M+4,y+3,11.5);set(9.5,'normal',MUTE);put([T([o.name,o.leave,'Flights '+o.flights].filter(Boolean).join('  ·  '))],M+4,y+8.5,9.5);set(9.5,'normal',INK);put(nl,M+4,y+13,9.5);y+=hh+3})}
+ // weather
+ if(p.weather?.length){h2('Weather',p.weatherNote);p.weather.forEach(w=>{set(9.5,'normal',INK);const nl=wrap(w.note,W-44),hh=Math.max(20,10+nl.length*lh(9.5));need(hh+2);
+  set(18,'bold',RED);put([isFinite(+w.lo)&&isFinite(+w.hi)?`${w.lo}–${w.hi}°C`:T(w.temp||'')],M,y+1,18);set(8.5,'normal',MUTE);put(wrap([w.sky,w.rain].filter(Boolean).join(' · '),40).slice(0,2),M,y+10,8.5);
+  set(11,'bold');put([T(w.place+(w.days?'  ·  '+w.days:''))],M+44,y+1,11);set(9.5,'normal');put(nl,M+44,y+7,9.5);y+=hh;rule();y+=3});
+  if(p.wear){set(9.5,'normal');const l=wrap('What to wear: '+p.wear,W);need(l.length*lh(9.5)+3);y+=put(l,M,y,9.5)+2}}
+ // days
+ if(p.days?.length){h2('Day by day','Times are a guide.');p.days.forEach((dd,i)=>{need(40);
+  d.setFillColor(...RED);d.roundedRect(M,y,12,12,2.5,2.5,'F');set(13,'bold',[255,255,255]);d.text(String(i+1),M+6,y+8.3,{align:'center'});
+  set(9,'normal',MUTE);put([T(dd.date)],M+16,y,9);set(13,'bold');const tt=wrap(dd.title,W-62);put(tt,M+16,y+4.5,13);
+  pic(keyOf(dd.img,dd.title),M+W-40,y,40,25);set(8.5,'normal',MUTE);put(wrap((dd.tags||[]).join('  ·  '),W-62),M+16,y+5.5+tt.length*lh(13),8.5);
+  y+=29;const items=dd.items||[['Morning',dd.m],['Afternoon',dd.a],['Evening',dd.e]].filter(x=>x[1]);
+  items.forEach(it=>{set(9.5,'normal');const l=wrap(it[1],W-44),hh=Math.max(10,l.length*lh(9.5)+3);need(hh);rule();
+   set(10,'bold',RED);put([T(it[0])],M,y+2.5,10);pic(keyOf(it[2],it[1]),M+20,y+1.2,13,8);set(9.5,'normal');put(l,M+38,y+(hh-l.length*lh(9.5))/2,9.5);y+=hh});
+  if(dd.swap){set(9.5,'normal',JADE);const l=wrap('Swap idea: '+dd.swap,W-38);need(l.length*lh(9.5)+4);rule();y+=1.5;put(l,M+38,y+1,9.5);pic(keyOf(dd.swapImg,dd.swap),M+20,y+.5,13,8);y+=Math.max(10,l.length*lh(9.5)+3)}
+  y+=6})}
+ // budget
+ if(p.budget?.groups?.length){const b=p.budget;h2('Budget per person',b.note);b.groups.forEach(g=>{const tot=g.items.reduce((a,x)=>a+(+x[1]||0),0),mx=Math.max(b.cap||tot,tot);need(14+g.items.length*7);
+  set(11,'bold');put([T(g.label||'')],M,y,11);set(11,'bold',b.cap&&tot>b.cap?RED:JADE);d.text(T(`${b.cur}${tot}`+(b.cap?(tot>b.cap?`  (${b.cur}${tot-b.cap} over)`:`  (${b.cur}${b.cap-tot} left of ${b.cur}${b.cap})`):'')),M+W,y+3.9,{align:'right'});y+=7;
+  g.items.forEach(x=>{need(8);set(9.5,'bold');put([T(x[0])],M,y,9.5);d.setFillColor(...LINE);d.roundedRect(M+38,y+.6,110,3.4,1.7,1.7,'F');d.setFillColor(...RED);const bw=Math.max(1,110*(+x[1]||0)/mx);d.roundedRect(M+38,y+.6,bw,3.4,1.7,1.7,'F');set(9.5,'bold');d.text(T(`${b.cur}${x[1]}`),M+W,y+3.4,{align:'right'});y+=6;
+  (Array.isArray(x[2])?x[2]:[]).forEach(l=>{set(8.5,'normal',MUTE);const tl=wrap(l[0],112),hh=tl.length*lh(8.5)+1;need(hh);put(tl,M+4,y,8.5);set(8.5,'normal',INK);d.text(T(`${b.cur}${l[1]}`),M+132,y+3,{align:'right'});if(/^https:\/\//.test(l[2]||'')){set(8,'normal',RED);d.textWithLink(T(l[3]||'Source'),M+136,y+3,{url:l[2]})}else{set(8,'italic',MUTE);d.text('Estimate',M+136,y+3)}y+=hh});y+=2});y+=3});
+  if(b.extra?.length){need(8+b.extra.length*5);set(10,'bold');put(['Not included'],M,y,10);y+=5.5;b.extra.forEach(e=>{set(8.5,'normal');put([T(e[0])],M+4,y,8.5);d.text(T(e[1]),M+132,y+3,{align:'right'});if(/^https:\/\//.test(e[2]||'')){set(8,'normal',RED);d.textWithLink(T(e[3]||'Source'),M+136,y+3,{url:e[2]})}y+=5});y+=3}}
+ // flights
+ if(p.flights?.length){h2('Flights',p.flightNote);p.flights.forEach(f=>{set(9.5,'normal',MUTE);const nl=wrap(f.note||'',W-24);const hh=13+nl.length*lh(9.5);need(hh);pic('plane',M,y+1,16,10);
+  set(9,'normal',MUTE);put([T(f.leg)],M+20,y,9);set(11,'bold');put([T(f.time)],M+20,y+4,11);set(9.5,'normal');put([T(f.flight)],M+20,y+9,9.5);set(9.5,'normal',MUTE);put(nl,M+20,y+13.5,9.5);y+=hh+3;rule();y+=3})}
+ // hotels
+ if(p.hotels?.length){h2('Where to stay');p.hotels.forEach(o=>{set(9.5,'normal');const l=wrap(o.why||'',W-40),hh=Math.max(18,12+l.length*lh(9.5));need(hh+3);pic(keyOf(o.img||'hotel',o.name),M,y+1,32,20);
+  set(9,'normal',MUTE);put([T(o.city)],M+36,y,9);set(11,'bold');put([T(o.name)],M+36,y+4,11);set(9.5,'bold',RED);put([T(o.price)],M+36,y+9,9.5);set(9.5,'normal');put(l,M+36,y+14,9.5);y+=hh+3;rule();y+=3})}
+ // food
+ if(p.food?.length){h2('Where to eat','Local favourites, short queues');p.food.forEach(c=>{need(16);set(12,'bold');put([T(c.city)],M,y,12);y+=7;(c.picks||[]).forEach(x=>{need(11);pic(keyOf(x[2],x[0]+' '+x[1]),M,y,13,8);set(10,'bold');put([T(x[0])],M+17,y,10);set(9,'normal',MUTE);put(wrap(x[1],W-17).slice(0,1),M+17,y+4.3,9);y+=10.5});y+=3});
+  if(p.skip?.length){need(12);set(11,'bold');put(['Skip these'],M,y,11);y+=6;p.skip.forEach(x=>{set(9.5,'normal');const l=wrap('• '+x,W);need(l.length*lh(9.5)+1);y+=put(l,M,y,9.5)+1})}}
+ // checklist
+ if(p.checklist?.length){const ck=getCk(id);let n=0;h2('Checklist');p.checklist.forEach((g,gi)=>{need(14);set(11,'bold');put([T(g.group)],M,y,11);y+=6.5;(g.items||[]).forEach(x=>{const k=gi+'-'+(n++),on=ck.includes(k);set(9.5,'normal',on?MUTE:INK);const l=wrap(x,W-8);need(l.length*lh(9.5)+2);
+  d.setDrawColor(...MUTE);d.setLineWidth(.3);d.rect(M,y+.4,3.6,3.6);if(on){d.setDrawColor(...JADE);d.setLineWidth(.6);d.line(M+.7,y+2.3,M+1.6,y+3.3);d.line(M+1.6,y+3.3,M+3.1,y+1)}put(l,M+7,y,9.5);y+=l.length*lh(9.5)+1.6});y+=3})}
+ const src=(p.sources||[]).filter(x=>/^https:\/\//.test(x.url||''));
+ if(src.length){h2('Sources');src.forEach(x=>{set(8.5,'normal',RED);const l=wrap(x.title||x.url,W);need(l.length*lh(8.5)+1);d.textWithLink(l[0],M,y+3,{url:x.url});y+=lh(8.5)+1})}
+ need(10);y+=4;set(8.5,'normal',MUTE);put(wrap('Times are a guide and prices are estimates: check live before booking. Pictures are illustrations.',W),M,y,8.5);
+ const N=d.getNumberOfPages();for(let i=1;i<=N;i++){d.setPage(i);set(8,'normal',MUTE);d.text(T(p.title),M,PH-8);d.text(`Page ${i} of ${N}`,M+W,PH-8,{align:'right'})}
+ return d.output('blob');
+}
+async function exportPdf(btn){const id=btn.dataset.pdf,p=curPlan(id);if(!p||!dl)return;const old=btn.textContent;btn.disabled=true;btn.textContent='Making PDF…';
+ try{const blob=await makePdf(p,id);const name=(T(p.title).replace(/[^A-Za-z0-9 _.-]+/g,' ').replace(/\s+/g,' ').trim()||'Trip')+' trip plan.pdf';
+  await dl.save({filename:name,data:blob});btn.textContent='Saved';setTimeout(()=>{btn.textContent=old;btn.disabled=false},2500)}
+ catch(e){btn.disabled=false;btn.textContent=old;if(e?.code==='declined')return;const m=document.createElement('p');m.className='note';m.style.color='#fff';m.textContent=e?.code==='rate_limited'?'A save is already open. Try again in a moment.':e?.code==='host_unavailable'?'This app can’t save files. Open the trip in a browser to export.':(e?.message||'Couldn’t make the PDF.');btn.after(m);setTimeout(()=>m.remove(),5000)}}
+
+let pend=[];
+const imgsHtml=m=>{const a=[...(m.imgs||[]).filter(x=>/^[\w-]+$/.test(x)).map(x=>'/_blob/'+x),...(m.local||[])];return a.length?`<div class="mimgs">${a.map(u=>`<img src="${esc(u)}" alt="Attached photo">`).join('')}</div>`:''};
+function drawAtts(){const el=$('#atts');el.hidden=!atts.length;el.innerHTML=atts.map((a,i)=>`<div class="att"><img src="${esc(a.url)}" alt="Photo to send"><button type="button" data-rm="${i}" aria-label="Remove photo">✕</button></div>`).join('')}
+const shrink=f=>new Promise(r=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>r(b||f),'image/jpeg',.85)};im.onerror=()=>{URL.revokeObjectURL(u);r(null)};im.src=u});
+async function addFiles(fs){for(const f of [...fs].filter(f=>/^image\//.test(f.type))){if(atts.length>=4)break;const b=await shrink(f);if(b)atts.push({blob:b,url:URL.createObjectURL(b)})}drawAtts()}
+const SUGG=['Make Day 4 more relaxed','Swap Day 2 for Wulong Karst','Cheaper hotels','Add a spa or massage','Change dates to Hari Raya Puasa','More nightlife'];
+const curId=()=>{const h=location.hash.slice(1);return h.startsWith('trip-')?h.slice(5):null};
+const curDoc=id=>trips.find(x=>x.id===id);
+const curPlan=id=>curDoc(id)?.plan||(id==='china'?CN:null);
+function chatUI(){const id=curId(),p=id&&curPlan(id),open=!$('#chat').hidden;
+ $('#chatBtn').hidden=!p||open;if(!p){$('#chat').hidden=true;return}
+ const d=curDoc(id),list=[...(d?.chat||[]),...pend];
+ $('#msgs').innerHTML=(list.length?'':`<p class="intro">Tell me what to change, for example a day, a hotel, the budget or the dates. You can also attach photos, like a screenshot of a place you saw online. I’ll update the plan and save it for everyone.${sample?'':'<br><br><b>Chat isn’t available in this view.</b> Open the page on claude.ai while signed in.'}</p>`)+
+  list.map(m=>m.busy?`<div class="msg assistant busy"><div class="spin"></div>Updating your plan…</div>`:`<div class="msg ${m.role==='user'?'user':'assistant'}">${imgsHtml(m)}<span>${esc(m.text)}</span>${m.unsaved?'<span class="chg" style="color:inherit;opacity:.7">Photo not saved</span>':''}${m.changed?'<span class="chg">✓ Plan updated</span>':''}</div>`).join('');
+ $('#msgs').scrollTop=1e6;
+ $('#sugg').innerHTML=list.length>2?'':SUGG.map(x=>`<button type="button" data-sg="${esc(x)}">${esc(x)}</button>`).join('');
+ $('#undo').hidden=!d?.prevPlan;$('#chatSend').disabled=!!pend.length||!sample||!db;$('#clipL').hidden=!sample}
+async function send(text){const id=curId();if(!id||(!text.trim()&&!atts.length)||pend.length||!sample||!db)return;
+ const mine=atts;atts=[];drawAtts();if(!text.trim())text='What do you think of this?';
+ pend=[{role:'user',text,local:mine.map(a=>a.url)},{busy:1}];$('#chatIn').value='';snap();chatUI();
+ let ids=[],unsaved=false;if(mine.length){if(assets){for(const a of mine){try{ids.push((await assets.upload(a.blob)).id)}catch{unsaved=true}}}else unsaved=true}
+ const d=curDoc(id),plan=curPlan(id),hist=(d?.chat||[]).slice(-8).map(m=>(m.role==='user'?'Traveller: ':'Planner: ')+m.text).join('\n');
+ let reply,np=null;
+ try{const lim=await sample.limits().catch(()=>({}));
+  const r=await sample.json(`You are the travel planner who wrote this trip plan. Today is ${new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}.\n\nCurrent plan (JSON):\n${JSON.stringify(plan)}\n\nRecent chat:\n${hist||'(none)'}\n\nTraveller's new message:\n${text}\n${mine.length?`(The traveller attached ${mine.length} photo(s), for example a screenshot of a booking, a place, a menu or a social post. Look at them and use what they show.)\n`:''}\nIf they ask for a change, apply it and keep everything else the same. Keep the exact same JSON shape and keys, keep text fields short, use British English, and timed day items as ["HH:MM","task","KEY"]. Picture KEYs must be one of: ${ARTK.join(', ')}. Also update anything the change affects (budget numbers, stats, weather, flights, checklist). Every budget item must be ["name",total,[["individual cost",amount,"https://source-url","Source site"]]] with the individual costs adding up to the total; use a real web page for each cost (empty url only for your own estimates), and keep \"extra\" for costs not included. If they only ask a question, answer it and do not change the plan. If the request is unclear, ask one short question and do not change the plan.\n\nReturn only JSON: {"reply":"1–3 short sentences on what you changed or your answer","plan": the full updated plan object, or null if unchanged}`,{modelTier:'complex',webSearch:!!lim?.webSearch,...(mine.length&&lim?.images?{images:mine.map(a=>a.blob)}:{})});
+  reply=String(r?.reply||'Done.');if(r?.plan&&typeof r.plan==='object'&&Array.isArray(r.plan.days))np=r.plan;
+ }catch(e){reply=e?.code==='rate_limited'?'Too many requests right now. Try again in a few minutes.':e?.code==='not_granted'?'Permission to ask Claude was not given.':'Sorry, something went wrong. Please try again.';pend=[];chatUI();
+  const m=document.createElement('div');m.className='msg assistant';m.textContent=reply;$('#msgs').append(m);return}
+ const now=Date.now(),cur=curDoc(id),doc=cur?{...cur}:{id,created:now,title:plan.title,plan};
+ doc.chat=[...(cur?.chat||[]),{role:'user',text,at:now,...(ids.length?{imgs:ids}:{}),...(unsaved?{unsaved:true}:{})},{role:'assistant',text:reply,at:now,changed:!!np}].slice(-40);
+ if(np){doc.prevPlan=doc.plan||plan;doc.plan=np;doc.updated=now}
+ try{await db.doc('trips/'+id).set(doc);const i=trips.findIndex(x=>x.id===id);if(i<0)trips.push(doc);else trips[i]=doc}catch(e){reply='Couldn’t save the change: '+(e?.message||'please try again.')}
+ pend=[];rerender();chatUI()}
+$('#chatBtn').addEventListener('click',()=>{$('#chat').hidden=false;chatUI();$('#chatIn').focus()});
+$('#chatX').addEventListener('click',()=>{$('#chat').hidden=true;chatUI()});
+$('#chatF').addEventListener('submit',e=>{e.preventDefault();send($('#chatIn').value)});
+$('#chatIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send($('#chatIn').value)}});
+$('#chatIn').addEventListener('input',()=>snap());
+$('#chatFile').addEventListener('change',e=>{addFiles(e.target.files);e.target.value=''});
+$('#atts').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){atts.splice(+b.dataset.rm,1);drawAtts()}});
+$('#chatIn').addEventListener('paste',e=>{const fs=[...(e.clipboardData?.files||[])];if(fs.length){e.preventDefault();addFiles(fs)}});
+const ch=$('#chat');ch.addEventListener('dragover',e=>{e.preventDefault();ch.classList.add('dropping')});ch.addEventListener('dragleave',e=>{if(!ch.contains(e.relatedTarget))ch.classList.remove('dropping')});ch.addEventListener('drop',e=>{e.preventDefault();ch.classList.remove('dropping');addFiles(e.dataTransfer?.files||[])});
+$('#sugg').addEventListener('click',e=>{const b=e.target.closest('[data-sg]');if(b){$('#chatIn').value=b.dataset.sg;$('#chatIn').focus()}});
+$('#undo').addEventListener('click',async()=>{const id=curId(),d=curDoc(id);if(!d?.prevPlan)return;const doc={...d,plan:d.prevPlan,chat:[...(d.chat||[]),{role:'assistant',text:'Undid the last change.',at:Date.now()}].slice(-40)};delete doc.prevPlan;
+ try{await db.doc('trips/'+id).set(doc);const i=trips.findIndex(x=>x.id===id);trips[i]=doc;rerender();chatUI()}catch(e){}});
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({F,draft:$('#chatIn').value}));
+addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
+const start=d=>{if(d?.F)F=d.F;if(d?.draft)$('#chatIn').value=d.draft;route()};
+hot?.ready?hot.ready(start):start(hot?.data??{});
+
+(async()=>{
+ try{db=await window.claude?.use?.('db')}catch{db=null}
+ if(db){const timer=setTimeout(()=>{if(!dbReady){dbReady=true;rerender()}},10000);
+  db.collection('trips').onSnapshot(s=>{clearTimeout(timer);trips=s.docs.map(d=>({...d.data(),id:d.id}));dbReady=true;rerender();chatUI()},()=>{clearTimeout(timer);dbReady=true;rerender()})}
+ else rerender();
+ try{assets=await window.claude?.use?.('assets')}catch{assets=null}
+ try{dl=await window.claude?.use?.('downloads')}catch{dl=null}
+ if(dl)rerender();
+ try{sample=await window.claude?.use?.('sample')}catch{sample=null}
+ if(sample){rerender();chatUI()}
+})();
+}
+</script>
+</body>
+</html>
